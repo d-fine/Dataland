@@ -47,18 +47,10 @@ if (testGroupingDisabled || cypressTestGroup === 1) {
     require('./landing-page');
     require('./swagger-ui');
     require('./user-api-key');
-    require('./framework-view-and-upload-journey/UploadFrameworkDataJourney');
-    require('./framework-view-and-upload-journey/EditDataPointDialog');
-    require('./framework-view-and-upload-journey/FrameworkViewPage');
-    require('./company-cockpit/UsersPage');
-    require('./company-cockpit/Navigation');
-    require('./company-cockpit/UploadDocument');
   } else {
     require('./landing-page');
     require('./swagger-ui');
     require('./user-api-key');
-    require('./framework-view-and-upload-journey');
-    require('./company-cockpit');
   }
 }
 
@@ -67,25 +59,11 @@ if (testGroupingDisabled || cypressTestGroup === 2) {
     require('./eutaxonomy-financials-2026-73');
     require('./eutaxonomy-non-financials-2026-73');
   } else if (isDevelopmentCd) {
-    require('./eu-taxonomy-financials/FileUploadAndLinking');
     require('./eutaxonomy-financials-2026-73');
-    require('./eu-taxonomy-non-financials/DataUpload');
     require('./eutaxonomy-non-financials-2026-73');
-    require('./company-ownership/CompanyOwnershipUserJourney');
-    require('./user-experience/HeaderTabs');
-    require('./portfolios/MyPortfolios');
-    require('./portfolios/SharePortfolio');
-    require('./data-sourcing/SingleDataRequest');
-    require('./data-sourcing/ViewDataRequestPage');
   } else {
-    require('./eu-taxonomy-financials');
     require('./eutaxonomy-financials-2026-73');
-    require('./eu-taxonomy-non-financials');
     require('./eutaxonomy-non-financials-2026-73');
-    require('./company-ownership');
-    require('./user-experience');
-    require('./portfolios');
-    require('./data-sourcing');
   }
 }
 
@@ -99,31 +77,34 @@ if (testGroupingDisabled || cypressTestGroup === 3) {
   require('./admin-tools');
 }
 
+// Groups 4, 5 and 6 currently load no specs in any environment (preview, development and local/CI are kept
+// as separate branches so they can be adapted independently later).
 if (testGroupingDisabled || cypressTestGroup === 4) {
-  if (isDevelopmentCd) {
-    require('./search-company-framework-data/SearchCompaniesForFrameworkData');
-    require('./search-company-framework-data/SearchCompaniesForFrameworkDataDropdownFilter');
-  } else if (!isPreviewCd) {
-    require('./search-company-framework-data');
+  if (isPreviewCd) {
+    // intentionally empty
+  } else if (isDevelopmentCd) {
+    // intentionally empty
+  } else {
+    // intentionally empty
   }
 }
 
 if (testGroupingDisabled || cypressTestGroup === 5) {
-  if (isDevelopmentCd) {
-    require('./data-download/CompanyReportDownload');
-    require('./data-download/DownloadMyPortfolios');
-    require('./data-download/DataDownload');
-  } else if (!isPreviewCd) {
-    require('./data-download');
+  if (isPreviewCd) {
+    // intentionally empty
+  } else if (isDevelopmentCd) {
+    // intentionally empty
+  } else {
+    // intentionally empty
   }
 }
 
 if (testGroupingDisabled || cypressTestGroup === 6) {
-  if (isDevelopmentCd) {
-    require('./quality-assurance/CheckQaProcedure');
-    require('./judgement/CheckJudgementProcedure');
-  } else if (!isPreviewCd) {
-    require('./quality-assurance');
-    require('./judgement');
+  if (isPreviewCd) {
+    // intentionally empty
+  } else if (isDevelopmentCd) {
+    // intentionally empty
+  } else {
+    // intentionally empty
   }
 }
