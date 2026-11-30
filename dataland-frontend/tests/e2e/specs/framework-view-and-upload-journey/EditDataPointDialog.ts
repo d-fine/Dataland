@@ -139,6 +139,7 @@ describeIf(
       saveDataPoint();
 
       cy.get('div.p-dialog-content').should('not.exist');
+      cy.reload();
       cy.contains('span.table-left-label', 'Scope 1 GHG emissions')
         .closest('td')
         .next('td')
