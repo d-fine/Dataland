@@ -51,6 +51,8 @@ if (testGroupingDisabled || cypressTestGroup === 1) {
     require('./landing-page');
     require('./swagger-ui');
     require('./user-api-key');
+    require('./framework-view-and-upload-journey');
+    require('./company-cockpit');
   }
 }
 
@@ -62,8 +64,14 @@ if (testGroupingDisabled || cypressTestGroup === 2) {
     require('./eutaxonomy-financials-2026-73');
     require('./eutaxonomy-non-financials-2026-73');
   } else {
+    require('./eu-taxonomy-financials');
     require('./eutaxonomy-financials-2026-73');
+    require('./eu-taxonomy-non-financials');
     require('./eutaxonomy-non-financials-2026-73');
+    require('./company-ownership');
+    require('./user-experience');
+    require('./portfolios');
+    require('./data-sourcing');
   }
 }
 
@@ -77,34 +85,21 @@ if (testGroupingDisabled || cypressTestGroup === 3) {
   require('./admin-tools');
 }
 
-// Groups 4, 5 and 6 currently load no specs in any environment (preview, development and local/CI are kept
-// as separate branches so they can be adapted independently later).
 if (testGroupingDisabled || cypressTestGroup === 4) {
-  if (isPreviewCd) {
-    // intentionally empty
-  } else if (isDevelopmentCd) {
-    // intentionally empty
-  } else {
-    // intentionally empty
+  if (!isDevelopmentCd && !isPreviewCd) {
+    require('./search-company-framework-data');
   }
 }
 
 if (testGroupingDisabled || cypressTestGroup === 5) {
-  if (isPreviewCd) {
-    // intentionally empty
-  } else if (isDevelopmentCd) {
-    // intentionally empty
-  } else {
-    // intentionally empty
+  if (!isDevelopmentCd && !isPreviewCd) {
+    require('./data-download');
   }
 }
 
 if (testGroupingDisabled || cypressTestGroup === 6) {
-  if (isPreviewCd) {
-    // intentionally empty
-  } else if (isDevelopmentCd) {
-    // intentionally empty
-  } else {
-    // intentionally empty
+  if (!isDevelopmentCd && !isPreviewCd) {
+    require('./quality-assurance');
+    require('./judgement');
   }
 }
