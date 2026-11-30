@@ -3,11 +3,13 @@ package org.dataland.datalandcompanyservice.services
 import org.dataland.datalandbackend.openApiClient.api.CompanyDataControllerApi
 import org.dataland.datalandbackend.openApiClient.infrastructure.ClientException
 import org.dataland.datalandbackend.openApiClient.model.CompanyInformation
+import org.dataland.datalandbackend.openApiClient.model.CompanyInformationPatch
 import org.dataland.datalandbackend.openApiClient.model.IdentifierType
 import org.dataland.datalandbackendutils.exceptions.COMPANY_NOT_FOUND
 import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalandbackendutils.utils.ValidationUtils
 import org.dataland.datalandcompanyservice.model.DatalandCompanyCandidate
+import org.dataland.datalandcompanyservice.model.EnrichmentCompany
 import org.dataland.datalandcompanyservice.model.ProxySearchCompany
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -100,6 +102,47 @@ class DatalandCompanyService(
         recoverFromStatus(HttpStatus.NOT_FOUND, { null }) {
             companyDataControllerApi.getCompanyIdByIdentifier(type, identifier).companyId
         }
+
+    /**
+     * Retrieves the information of the company with the given ID that is needed to enrich its fiscal year end
+     * and sector. Blank values are treated as missing.
+     * @param companyId the Dataland company ID
+     * @return the company including its current fiscal year end and sector
+     * @throws ResourceNotFoundApiException if the company does not exist on Dataland
+     */
+    fun getCompanyForEnrichment(companyId: String): EnrichmentCompany {
+        val companyInformation = getCompanyInformation(companyId)
+        return EnrichmentCompany(
+            companyId = companyId,
+            companyName = companyInformation.companyName,
+            alternativeNames = companyInformation.companyAlternativeNames.orEmpty(),
+            identifiers = companyInformation.identifiers.filterValues { it.isNotEmpty() },
+            countryCode = companyInformation.countryCode,
+            headquarters = companyInformation.headquarters,
+            website = companyInformation.website?.takeIf { it.isNotBlank() },
+            fiscalYearEnd = companyInformation.fiscalYearEnd?.takeIf { it.isNotBlank() },
+            sector = companyInformation.sector?.takeIf { it.isNotBlank() },
+        )
+    }
+
+    /**
+     * Patches the fiscal year end and/or sector of the company with the given ID. Only non-null values are sent,
+     * all other fields of the company remain untouched. Does nothing if both values are null.
+     * @param companyId the Dataland company ID
+     * @param fiscalYearEnd the fiscal year end in the format dd-MMM or null if it should not be patched
+     * @param sector the sector or null if it should not be patched
+     */
+    fun patchFiscalYearEndAndSector(
+        companyId: String,
+        fiscalYearEnd: String?,
+        sector: String?,
+    ) {
+        if (fiscalYearEnd == null && sector == null) return
+        companyDataControllerApi.patchCompanyById(
+            companyId,
+            CompanyInformationPatch(fiscalYearEnd = fiscalYearEnd, sector = sector),
+        )
+    }
 
     // --- Private helpers ---
 
