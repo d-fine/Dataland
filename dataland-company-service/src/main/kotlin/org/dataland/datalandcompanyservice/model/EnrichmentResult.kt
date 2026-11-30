@@ -1,0 +1,16 @@
+package org.dataland.datalandcompanyservice.model
+
+/**
+ * The result of enriching a company. A null value means that the value could not be determined.
+ * @param fiscalYearEnd the validated fiscal year end in the format dd-MMM or null
+ * @param sector the validated sector or null
+ */
+data class EnrichmentResult(
+    val fiscalYearEnd: String? = null,
+    val sector: String? = null,
+) {
+    companion object {
+        /** A result in which no value could be determined. */
+        val NONE = EnrichmentResult()
+    }
+}

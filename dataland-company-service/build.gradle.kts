@@ -171,6 +171,14 @@ tasks.getByName("ktlintMainSourceSetCheck") {
     dependsOn("generateClients")
 }
 
+tasks.getByName("runKtlintFormatOverMainSourceSet") {
+    dependsOn("generateClients")
+}
+
+tasks.getByName("ktlintMainSourceSetFormat") {
+    dependsOn("generateClients")
+}
+
 sourceSets {
     val main by getting
     main.kotlin.srcDir(layout.buildDirectory.dir("clients/backend/src/main/kotlin"))
