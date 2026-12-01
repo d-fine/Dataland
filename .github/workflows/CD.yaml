@@ -75,8 +75,11 @@ jobs:
             ./dataland-frontend/src/generated/
   merge-artefacts:
     runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.e2e-tests.result != 'failure' && needs.e2e-tests-development-smoke.result != 'failure' && needs.e2e-tests-development-journeys.result != 'failure' }}
     needs:
       - e2e-tests
+      - e2e-tests-development-smoke
+      - e2e-tests-development-journeys
     steps:
       - name: Merge Docker Image Artifacts
         uses: actions/upload-artifact/merge@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
@@ -212,12 +215,43 @@ jobs:
         run: ./deployment/verifyImagesRemote.sh
         env:
           TARGETSERVER_URL: ${{ vars.TARGETSERVER_URL }}
-  e2e-tests:
+  select-e2e-tests:
     runs-on: ubuntu-latest
     environment: ${{ github.event.inputs.whichEnvironment }}
     needs:
       - deploy-to-server-with-latest-built-images
+    outputs:
+      executionEnvironment: ${{ steps.read.outputs.executionEnvironment }}
+    steps:
+      - id: read
+        run: echo "executionEnvironment=${{ vars.CYPRESS_EXECUTION_ENVIRONMENT }}" >> "$GITHUB_OUTPUT"
+  e2e-tests-development-smoke:
+    needs:
+      - select-e2e-tests
       - upload-dataland-frontend-client
+    if: needs.select-e2e-tests.outputs.executionEnvironment == 'developmentCd'
+    uses: ./.github/workflows/CypressCdTests.yaml
+    secrets: inherit
+    with:
+      testGroup: '201'
+      whichEnvironment: ${{ github.event.inputs.whichEnvironment }}
+      resetStackAndRepopulate: ${{ github.event.inputs.resetStackAndRepopulate == 'true' }}
+  e2e-tests-development-journeys:
+    needs:
+      - e2e-tests-development-smoke
+    uses: ./.github/workflows/CypressCdTests.yaml
+    secrets: inherit
+    with:
+      testGroup: '202'
+      whichEnvironment: ${{ github.event.inputs.whichEnvironment }}
+      resetStackAndRepopulate: ${{ github.event.inputs.resetStackAndRepopulate == 'true' }}
+  e2e-tests:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.whichEnvironment }}
+    needs:
+      - select-e2e-tests
+      - upload-dataland-frontend-client
+    if: needs.select-e2e-tests.outputs.executionEnvironment != 'developmentCd'
     strategy:
       fail-fast: false
       matrix:

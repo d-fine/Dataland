@@ -1,0 +1,97 @@
+name: "Cypress CD Tests"
+# Runs a single Cypress test group against a deployed environment. Used by the development CD (see CD.yaml).
+on:
+  workflow_call:
+    inputs:
+      testGroup:
+        description: 'The Cypress test group (see dataland-frontend/tests/e2e/specs/index.ts)'
+        required: true
+        type: string
+      whichEnvironment:
+        description: 'The GitHub environment that has been deployed'
+        required: true
+        type: string
+      resetStackAndRepopulate:
+        description: 'Whether the stack has been reset and the data is repopulated'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  cypress-tests:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.whichEnvironment }}
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6
+      - uses: ./.github/workflows/logObjects
+        name: log job contexts
+        with:
+          task: e2e-tests-${{ inputs.testGroup }}
+          env: ${{ toJSON(env) }}
+          job: ${{ toJSON(job) }}
+          steps: ${{ toJSON(steps) }}
+          inputs: ${{ toJSON(inputs) }}
+          vars: ${{ toJSON(vars) }}
+      - name: Login to Github Packages with retry
+        run: |
+          success=false
+          for i in 1 2 3; do
+            echo "Attempt $i to login to ghcr.io..."
+            if echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin; then
+              success=true
+              echo "Successfully logged in to ghcr.io"
+              break
+            else
+              echo "Login failed. Waiting 15 seconds before retrying..."
+              sleep 15
+            fi
+          done
+          if [ "$success" = false ]; then
+            echo "Error: Failed to login to ghcr.io after 3 attempts."
+            exit 1
+          fi
+      - name: Download frontend dependencies
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8
+        with:
+          name: frontendDependencies
+          path: ./dataland-frontend/
+      - name: Install UPower to disable warning messages
+        run: sudo apt update && sudo apt install upower
+      - name: check deployment
+        run: cd dataland-frontend && npm install && npm run testgithubenvironment --url="https://${{ vars.TARGETSERVER_URL }}"
+        env:
+          ELECTRON_EXTRA_LAUNCH_ARGS: "--ignore-connections-limit=dataland.com,test.dataland.com,dev1.dataland.com,dev2.dataland.com,dev3.dataland.com,clone.dataland.com"
+          KEYCLOAK_READER_PASSWORD: ${{ secrets.KEYCLOAK_READER_PASSWORD }}
+          KEYCLOAK_UPLOADER_PASSWORD: ${{ secrets.KEYCLOAK_UPLOADER_PASSWORD }}
+          KEYCLOAK_REVIEWER_PASSWORD: ${{ secrets.KEYCLOAK_REVIEWER_PASSWORD }}
+          KEYCLOAK_JUDGE_PASSWORD: ${{ secrets.KEYCLOAK_JUDGE_PASSWORD }}
+          KEYCLOAK_PREMIUM_USER_PASSWORD: ${{ secrets.KEYCLOAK_PREMIUM_USER_PASSWORD }}
+          KEYCLOAK_DATALAND_ADMIN_PASSWORD: ${{ secrets.KEYCLOAK_DATALAND_ADMIN_PASSWORD }}
+          KC_BOOTSTRAP_ADMIN_USERNAME: ${{ vars.KC_BOOTSTRAP_ADMIN_USERNAME }}
+          KC_BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.KC_BOOTSTRAP_ADMIN_PASSWORD }}
+          PGADMIN_PASSWORD: ${{ secrets.PGADMIN_PASSWORD }}
+          CYPRESS_RESET_DATABASE: ${{ inputs.resetStackAndRepopulate }}
+          CYPRESS_EXECUTION_ENVIRONMENT: ${{ vars.CYPRESS_EXECUTION_ENVIRONMENT }}
+          CYPRESS_TEST_GROUP: ${{ inputs.testGroup }}
+          CYPRESS_SINGLE_POPULATE: true
+          CYPRESS_RUN_PREPOPULATION: ${{ inputs.resetStackAndRepopulate }}
+          RABBITMQ_USER: ${{ vars.RABBITMQ_USER }}
+          RABBITMQ_PASS: ${{ secrets.RABBITMQ_PASS }}
+          RABBITMQ_PASS_HASH: ${{ secrets.RABBITMQ_PASS_HASH }}
+          LOGGING_OPTIONS_MAX_SIZE: ${{ vars.LOGGING_OPTIONS_MAX_SIZE }}
+          LOGGING_OPTIONS_MAX_FILE: ${{ vars.LOGGING_OPTIONS_MAX_FILE }}
+          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
+          LOKI_VOLUME: ${{ vars.LOKI_VOLUME }}
+          SLACK_ALERT_URL: ${{ secrets.SLACK_ALERT_URL }}
+          SLACK_CRITICAL_ALERT_URL: ${{ secrets.SLACK_CRITICAL_ALERT_URL }}
+      - name: Move Cypress Results
+        if: always()
+        run: |
+          mkdir -p ./dataland-frontend/cypressresult ./dataland-frontend/cypressresult/${{ inputs.testGroup }} ./dataland-frontend/cypress && 7z a -t7z -mhe=on -p"${{ secrets.SENSITIVE_ARTIFACT_ENCRYPTION_KEY }}" ./dataland-frontend/cypressresult/${{ inputs.testGroup }}/out.7z ./dataland-frontend/cypress/
+      - name: Upload FE E2E Cypress Results
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        with:
+          name: cypress-${{ inputs.testGroup }}
+          path: ./dataland-frontend/cypressresult/
+          retention-days: 1
