@@ -26,7 +26,7 @@ class EnrichmentResponseParserTest {
                 Arguments.of("""{"fiscalYearEnd":"31-Mar","sector":"UNKNOWN"}""", EnrichmentResult("31-Mar", null)),
                 Arguments.of("""{"fiscalYearEnd":"","sector":"  "}""", EnrichmentResult.NONE),
                 Arguments.of("""{"fiscalYearEnd":"29-Feb","sector":"Real Estate"}""", EnrichmentResult(null, "Real Estate")),
-                Arguments.of("""{"fiscalYearEnd":"December 31","sector":"Banking"}""", EnrichmentResult.NONE),
+                Arguments.of("""{"fiscalYearEnd":"December 31","sector":"Financial Services"}""", EnrichmentResult.NONE),
                 Arguments.of("""{"fiscalYearEnd":1231,"sector":["Energy"]}""", EnrichmentResult.NONE),
                 Arguments.of("""{"fiscalYearEnd":null,"sector":"Materials"}""", EnrichmentResult(null, "Materials")),
                 Arguments.of("""{"sector":"Materials"}""", EnrichmentResult(null, "Materials")),
