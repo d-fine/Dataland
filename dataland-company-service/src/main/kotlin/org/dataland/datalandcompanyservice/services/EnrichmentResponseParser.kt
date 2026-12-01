@@ -17,7 +17,8 @@ object EnrichmentResponseParser {
     private const val FISCAL_YEAR_END_FIELD = "fiscalYearEnd"
     private const val SECTOR_FIELD = "sector"
     private const val UNKNOWN = "unknown"
-    private val codeFence = Regex("""^```(?:json)?\s*|\s*```$""", RegexOption.IGNORE_CASE)
+    private val openingCodeFence = Regex("""^```(?:json)?\s*""", RegexOption.IGNORE_CASE)
+    private val closingCodeFence = Regex("""\s*```$""")
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -35,7 +36,12 @@ object EnrichmentResponseParser {
     }
 
     private fun readJsonObject(rawAnswer: String?): JsonNode? {
-        val json = rawAnswer?.trim()?.replace(codeFence, "")?.takeIf { it.isNotBlank() } ?: return null
+        val json =
+            rawAnswer
+                ?.trim()
+                ?.replace(openingCodeFence, "")
+                ?.replace(closingCodeFence, "")
+                ?.takeIf { it.isNotBlank() } ?: return null
         return try {
             defaultObjectMapper.readTree(json)?.takeIf { it.isObject }
         } catch (exception: JacksonException) {
