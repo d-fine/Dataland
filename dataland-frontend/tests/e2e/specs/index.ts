@@ -54,7 +54,13 @@ if (isDevelopmentCd) {
     });
     describe('User api key tests', () => {
       require('./user-api-key/DropDownMenuApiKeyElement');
+      require('./user-api-key/GenerateApiKey');
     });
+    /**
+     * Needs the admin tunnel (see CypressCdTests.yaml), because the file also contains the test that checks
+     * that the admin console is reachable via dataland-admin.
+     */
+    require('./admin-tools/AdminConsoleSecurity');
   }
 
   if (testGroupingDisabled || cypressTestGroup === developmentCdJourneyGroup) {
@@ -70,6 +76,7 @@ if (isDevelopmentCd) {
     require('./eutaxonomy-financials-2026-73/DataIntegrity');
     require('./eutaxonomy-non-financials-2026-73/DataIntegrity');
     require('./search-company-framework-data/SearchCompaniesForFrameworkData');
+    require('./data-download/DataDownload');
   }
 } else {
   require('./infrastructure');

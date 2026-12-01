@@ -57,6 +57,17 @@ jobs:
           path: ./dataland-frontend/
       - name: Install UPower to disable warning messages
         run: sudo apt update && sudo apt install upower
+      - name: Setup SSH tunnel to admin NGINX
+        run: |
+          if [[ "${{ inputs.testGroup }}" == "201" ]]; then
+            ./deployment/setup_admin_ssh_tunnel.sh
+          else
+            echo "There is no connection to admin ports established."
+          fi
+        env:
+          TARGETSERVER_HOST_KEYS: ${{ vars.TARGETSERVER_HOST_KEYS }}
+          TARGETSERVER_URL: ${{ vars.TARGETSERVER_URL }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
       - name: check deployment
         run: cd dataland-frontend && npm install && npm run testgithubenvironment --url="https://${{ vars.TARGETSERVER_URL }}"
         env:
