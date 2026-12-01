@@ -8,6 +8,7 @@ import org.dataland.datalandbackendutils.utils.JsonUtils.defaultObjectMapper
 import org.dataland.datalandcompanyservice.configurations.AzureOpenAiClientConfiguration
 import org.dataland.datalandcompanyservice.model.EnrichmentCompany
 import org.dataland.datalandcompanyservice.model.EnrichmentResult
+import org.dataland.datalandcompanyservice.utils.CompanySectors
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
@@ -29,8 +30,17 @@ class AzureOpenAiCompanyInformationEnrichmentProvider(
     @Value("\${dataland.company-service.azure.deployment-name}") private val deploymentName: String,
     @Value("classpath:prompts/company-information-enrichment.st") systemPrompt: Resource,
 ) : CompanyInformationEnrichmentProvider {
+    companion object {
+        /** Placeholder in the prompt that is replaced by the allowed sectors. */
+        const val SECTORS_PLACEHOLDER = "{sectors}"
+    }
+
     private val logger = LoggerFactory.getLogger(javaClass)
-    private val instructions = systemPrompt.getContentAsString(StandardCharsets.UTF_8).trim()
+    private val instructions =
+        systemPrompt
+            .getContentAsString(StandardCharsets.UTF_8)
+            .trim()
+            .replace(SECTORS_PLACEHOLDER, CompanySectors.ALL.joinToString(", "))
 
     @Suppress("TooGenericExceptionCaught") // any failure of the LLM call means that nothing could be determined
     override fun enrich(company: EnrichmentCompany): EnrichmentResult =

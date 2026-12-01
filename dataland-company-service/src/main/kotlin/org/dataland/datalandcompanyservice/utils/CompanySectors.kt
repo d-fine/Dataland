@@ -3,26 +3,14 @@ package org.dataland.datalandcompanyservice.utils
 import org.dataland.datalandbackend.openApiClient.model.PcafGeneralCompanyMainPcafSectorOptions
 
 /**
- * The sectors that may be set by the enrichment. These are the main PCAF sectors with the display labels used in
- * dataland-frontend/src/frameworks/pcaf/ViewConfig.ts (data point type extendedEnumPcafMainSector of the
- * specification service). Must be kept in sync with these sources.
+ * The sectors that may be set by the enrichment. They are derived from the main PCAF sectors of the backend
+ * (generated enum [PcafGeneralCompanyMainPcafSectorOptions]), converted to their display labels, e.g.
+ * "RealEstate" becomes "Real Estate".
  */
 object CompanySectors {
-    val ALL: List<String> =
-        listOf(
-            "Communication Services",
-            "Consumer Discretionary",
-            "Consumer Staples",
-            "Energy",
-            "Financials",
-            "Health Care",
-            "Industrials",
-            "Information Technology",
-            "Materials",
-            "Public",
-            "Real Estate",
-            "Utilities",
-        )
+    private val wordBoundary = Regex("(?<=[a-z])(?=[A-Z])")
+
+    val ALL: List<String> = PcafGeneralCompanyMainPcafSectorOptions.entries.map { it.value.replace(wordBoundary, " ") }
 
     /**
      * Maps the value to the sector with the canonical spelling, ignoring case and surrounding whitespace.
