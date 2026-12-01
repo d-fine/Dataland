@@ -109,6 +109,12 @@ class SubscribedCompaniesControllerTest : AbstractPortfolioControllerTest() {
     }
 
     @Test
+    fun `reviewer cannot add a company to the log`() {
+        setMockSecurityContext(reviewerAuthentication)
+        performPost(MockMvcResultMatchers.status().isForbidden)
+    }
+
+    @Test
     fun `unknown company results in not found`() {
         setMockSecurityContext(dummyAdminAuthentication)
         whenever(incompleteCompanyInformationService.registerIncompleteCompany(any(), any()))

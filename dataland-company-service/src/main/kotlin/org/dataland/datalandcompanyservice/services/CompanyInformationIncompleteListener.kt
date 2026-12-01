@@ -14,19 +14,18 @@ import org.springframework.amqp.rabbit.annotation.Exchange
 import org.springframework.amqp.rabbit.annotation.Queue
 import org.springframework.amqp.rabbit.annotation.QueueBinding
 import org.springframework.amqp.rabbit.annotation.RabbitListener
-import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.messaging.handler.annotation.Header
 import org.springframework.messaging.handler.annotation.Payload
 import org.springframework.stereotype.Service
 
 /**
  * Listens for companies with missing fiscal year end or sector published by the user service and enriches them.
- * Rejected messages are moved to the dead letter queue. Only active for the "azure" and "mock" providers.
+ * Rejected messages are moved to the dead letter queue. Only active for the "azure" provider, so that with the mock
+ * provider (CI, e2e) no queue is declared and no company data is changed.
  */
 @Service
-@ConditionalOnExpression(
-    "'\${dataland.company-service.provider}' == 'azure' or '\${dataland.company-service.provider}' == 'mock'",
-)
+@ConditionalOnProperty(name = ["dataland.company-service.provider"], havingValue = "azure")
 class CompanyInformationIncompleteListener(
     private val companyInformationEnrichmentService: CompanyInformationEnrichmentService,
 ) {
