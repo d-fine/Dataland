@@ -27,6 +27,7 @@ class PcafFramework :
             FrameworkGenerationFeatures.allExcept(
                 FrameworkGenerationFeatures.UploadPage,
                 FrameworkGenerationFeatures.BackendUploadEndpoint,
+                FrameworkGenerationFeatures.QaModel,
                 FrameworkGenerationFeatures.FakeFixtures,
             ),
     ) {
