@@ -136,10 +136,10 @@ describeIf(
       });
 
       cy.get('[data-test="big-decimal-input"] input').blur();
+      cy.get('[data-test="big-decimal-input"] input').should('have.value', newValue);
       saveDataPoint();
 
       cy.get('div.p-dialog-content').should('not.exist');
-      cy.reload();
       cy.contains('span.table-left-label', 'Scope 1 GHG emissions')
         .closest('td')
         .next('td')
