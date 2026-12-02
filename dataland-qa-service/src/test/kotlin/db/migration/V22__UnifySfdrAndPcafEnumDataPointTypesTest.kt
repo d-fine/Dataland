@@ -2,9 +2,9 @@ package db.migration
 
 import org.dataland.datalandbackendutils.services.utils.BaseMockedFlywayMigrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -22,8 +22,6 @@ class V22__UnifySfdrAndPcafEnumDataPointTypesTest : BaseMockedFlywayMigrationTes
     private val pcafType = renameMap.values.first()
 
     private fun renameSql(tableName: String) = "UPDATE $tableName SET data_point_type = ? WHERE data_point_type = ?"
-
-    private fun deleteSql(tableName: String) = V22__UnifySfdrAndPcafEnumDataPointTypes.deleteCollidingPcafDataPointsSql(tableName)
 
     @Test
     fun `check that the SFDR enum data point types are mapped to the PCAF ones in all QA tables`() {
@@ -50,30 +48,6 @@ class V22__UnifySfdrAndPcafEnumDataPointTypesTest : BaseMockedFlywayMigrationTes
     }
 
     @Test
-    fun `check that the delete statement identifies colliding PCAF data points via the QA review table`() {
-        val sql = deleteSql("data_point_qa_reports")
-
-        assertTrue(sql.startsWith("DELETE FROM data_point_qa_reports WHERE data_point_type = ? AND data_point_id IN ("))
-        assertTrue(sql.contains("FROM data_point_qa_review p WHERE p.data_point_type = ?"))
-        assertTrue(sql.contains("FROM data_point_qa_review s WHERE s.data_point_type = ?"))
-        assertTrue(sql.contains("s.company_id = p.company_id AND s.reporting_period = p.reporting_period"))
-    }
-
-    @Test
-    fun `check that colliding PCAF data points are deleted with the correct parameters`() {
-        stubPreparedStatement(1)
-
-        migration.deleteCollidingPcafDataPoints(mockContext, "data_point_qa_review", sfdrType, pcafType)
-
-        verify(mockConnection).prepareStatement(deleteSql("data_point_qa_review"))
-        verify(mockPreparedStatement).setString(1, pcafType)
-        verify(mockPreparedStatement).setString(2, pcafType)
-        verify(mockPreparedStatement).setString(3, sfdrType)
-        verify(mockPreparedStatement).executeUpdate()
-        verify(mockPreparedStatement).close()
-    }
-
-    @Test
     fun `check that data point type is renamed in selected QA table`() {
         stubPreparedStatement(2)
 
@@ -83,7 +57,7 @@ class V22__UnifySfdrAndPcafEnumDataPointTypesTest : BaseMockedFlywayMigrationTes
     }
 
     @Test
-    fun `check that colliding PCAF data points are deleted in all tables before renaming, review table last`() {
+    fun `check that the data point types are renamed in all QA tables without deleting anything`() {
         stubTablesExist(tableNames, true)
         stubPreparedStatement(1)
 
@@ -91,14 +65,14 @@ class V22__UnifySfdrAndPcafEnumDataPointTypesTest : BaseMockedFlywayMigrationTes
 
         val inOrder = inOrder(mockConnection)
         repeat(renameMap.size) {
-            tableNames.forEach { inOrder.verify(mockConnection).prepareStatement(deleteSql(it)) }
             tableNames.forEach { inOrder.verify(mockConnection).prepareStatement(renameSql(it)) }
         }
-        verify(mockConnection, times(2 * tableNames.size * renameMap.size)).prepareStatement(any<String>())
+        verify(mockConnection, times(tableNames.size * renameMap.size)).prepareStatement(any<String>())
+        verify(mockConnection, never()).prepareStatement(argThat<String> { contains("DELETE", ignoreCase = true) })
     }
 
     @Test
-    fun `check that no QA information is deleted but types are still renamed if the review table is missing`() {
+    fun `check that only existing QA tables are renamed`() {
         stubTablesExist(tableNames, true)
         val missingReviewTableResult = mock<ResultSet>()
         whenever(missingReviewTableResult.next()).thenReturn(false)
@@ -107,7 +81,6 @@ class V22__UnifySfdrAndPcafEnumDataPointTypesTest : BaseMockedFlywayMigrationTes
 
         migration.migrate(mockContext)
 
-        tableNames.forEach { verify(mockConnection, never()).prepareStatement(deleteSql(it)) }
         verify(mockConnection, times(renameMap.size)).prepareStatement(renameSql("data_point_qa_reports"))
         verify(mockConnection, never()).prepareStatement(renameSql("data_point_qa_review"))
     }

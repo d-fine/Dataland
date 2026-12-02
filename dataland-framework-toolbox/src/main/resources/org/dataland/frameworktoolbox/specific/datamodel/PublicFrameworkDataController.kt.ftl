@@ -83,9 +83,10 @@ class ${frameworkDataType.shortenedQualifier}Controller
     /**
      * Rejects dataset uploads with a 404, as this framework does not support uploading datasets.
      * Without this handler, the GET mapping on the same path would make Spring answer with a 405.
+     * Both mappings are needed so that requests with and without a trailing slash are rejected identically.
      */
     @Hidden
-    @PostMapping
+    @PostMapping(value = ["", "/"])
     fun rejectCompanyAssociatedDataUpload(): ResponseEntity<Unit> =
         throw ResourceNotFoundApiException(
             summary = "Dataset upload not supported.",

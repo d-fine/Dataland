@@ -9,8 +9,10 @@ import org.slf4j.LoggerFactory
  * frameworks share these data points. This migration renames the SFDR-specific data point types in the backend's
  * data point metadata tables (data_point_meta_information, data_point_uuid_map) to the PCAF ones.
  *
- * If a company already has a data point of both types for the same reporting period, the SFDR data point is kept and
- * the PCAF data point is removed beforehand, as two data points of the same type would collide after the rename.
+ * No data points are deleted. Only two currently active data points of the same company and reporting period would
+ * collide on the unique constraint (company_id, data_point_type, reporting_period, currently_active) after the
+ * rename. In that case, the older of the two active data points is deactivated (currently_active = NULL) beforehand,
+ * so that the most recently uploaded one stays active. If both were uploaded at the same time, the SFDR one is kept.
  */
 @Suppress("ClassName")
 class V19__UnifySfdrAndPcafEnumDataPointTypes : BaseJavaMigration() {
@@ -26,16 +28,19 @@ class V19__UnifySfdrAndPcafEnumDataPointTypes : BaseJavaMigration() {
                 "extendedEnumSfdrCompanyExchangeStatus" to "extendedEnumCompanyExchangeStatus",
             )
 
-        private const val COLLIDING_PCAF_DATA_POINT_IDS =
-            "SELECT p.data_point_id FROM $META_TABLE p WHERE p.data_point_type = ? AND EXISTS (" +
-                "SELECT 1 FROM $META_TABLE s WHERE s.data_point_type = ? " +
-                "AND s.company_id = p.company_id AND s.reporting_period = p.reporting_period)"
-
-        const val DELETE_COLLIDING_UUID_MAP_ENTRIES_SQL =
-            "DELETE FROM $UUID_TABLE WHERE data_point_uuid IN ($COLLIDING_PCAF_DATA_POINT_IDS)"
-
-        const val DELETE_COLLIDING_META_INFORMATION_SQL =
-            "DELETE FROM $META_TABLE WHERE data_point_id IN ($COLLIDING_PCAF_DATA_POINT_IDS)"
+        /**
+         * Deactivates the older of two active data points (one SFDR, one PCAF type) for the same company and
+         * reporting period. Parameters: 1, 3 and 5 are the SFDR type, 2 and 4 are the PCAF type.
+         */
+        const val DEACTIVATE_OLDER_COLLIDING_ACTIVE_DATA_POINTS_SQL =
+            "UPDATE $META_TABLE older SET currently_active = NULL " +
+                "WHERE older.currently_active = true AND older.data_point_type IN (?, ?) " +
+                "AND EXISTS (SELECT 1 FROM $META_TABLE newer " +
+                "WHERE newer.currently_active = true AND newer.data_point_type IN (?, ?) " +
+                "AND newer.data_point_type <> older.data_point_type " +
+                "AND newer.company_id = older.company_id AND newer.reporting_period = older.reporting_period " +
+                "AND (newer.upload_time > older.upload_time " +
+                "OR (newer.upload_time = older.upload_time AND newer.data_point_type = ?)))"
     }
 
     override fun migrate(context: Context?) {
@@ -44,10 +49,7 @@ class V19__UnifySfdrAndPcafEnumDataPointTypes : BaseJavaMigration() {
 
         renameMap.forEach { (sfdrType, pcafType) ->
             if (metaTableExists) {
-                if (uuidTableExists) {
-                    deleteCollidingPcafDataPoints(context, DELETE_COLLIDING_UUID_MAP_ENTRIES_SQL, sfdrType, pcafType)
-                }
-                deleteCollidingPcafDataPoints(context, DELETE_COLLIDING_META_INFORMATION_SQL, sfdrType, pcafType)
+                deactivateOlderCollidingActiveDataPoints(context, sfdrType, pcafType)
                 renameDataPointType(context, META_TABLE, "data_point_type", sfdrType, pcafType)
             }
             if (uuidTableExists) {
@@ -65,20 +67,23 @@ class V19__UnifySfdrAndPcafEnumDataPointTypes : BaseJavaMigration() {
             .next()
 
     /**
-     * Executes the given delete statement for all PCAF data points that collide with an SFDR data point of the
-     * same company and reporting period.
+     * Sets currently_active to NULL for the older of two active SFDR and PCAF data points of the same company and
+     * reporting period, so that they do not violate the unique constraint after the rename.
      */
-    fun deleteCollidingPcafDataPoints(
+    fun deactivateOlderCollidingActiveDataPoints(
         context: Context,
-        deleteSql: String,
         sfdrType: String,
         pcafType: String,
     ) {
-        context.connection.prepareStatement(deleteSql).use { statement ->
-            statement.setString(1, pcafType)
-            statement.setString(2, sfdrType)
-            val deletedRows = statement.executeUpdate()
-            logger.info("Deleted $deletedRows colliding \"$pcafType\" rows using: $deleteSql")
+        context.connection.prepareStatement(DEACTIVATE_OLDER_COLLIDING_ACTIVE_DATA_POINTS_SQL).use { statement ->
+            listOf(sfdrType, pcafType, sfdrType, pcafType, sfdrType).forEachIndexed { index, value ->
+                statement.setString(index + 1, value)
+            }
+            val deactivatedRows = statement.executeUpdate()
+            logger.info(
+                "Deactivated $deactivatedRows older active rows in $META_TABLE colliding between " +
+                    "\"$sfdrType\" and \"$pcafType\"",
+            )
         }
     }
 

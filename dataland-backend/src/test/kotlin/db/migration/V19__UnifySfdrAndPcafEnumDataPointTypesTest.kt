@@ -2,8 +2,11 @@ package db.migration
 
 import org.dataland.datalandbackendutils.services.utils.BaseMockedFlywayMigrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -15,8 +18,7 @@ class V19__UnifySfdrAndPcafEnumDataPointTypesTest : BaseMockedFlywayMigrationTes
     private val tableNames =
         listOf(V19__UnifySfdrAndPcafEnumDataPointTypes.META_TABLE, V19__UnifySfdrAndPcafEnumDataPointTypes.UUID_TABLE)
     private val renameMap = V19__UnifySfdrAndPcafEnumDataPointTypes.renameMap
-    private val deleteUuidSql = V19__UnifySfdrAndPcafEnumDataPointTypes.DELETE_COLLIDING_UUID_MAP_ENTRIES_SQL
-    private val deleteMetaSql = V19__UnifySfdrAndPcafEnumDataPointTypes.DELETE_COLLIDING_META_INFORMATION_SQL
+    private val deactivateSql = V19__UnifySfdrAndPcafEnumDataPointTypes.DEACTIVATE_OLDER_COLLIDING_ACTIVE_DATA_POINTS_SQL
     private val renameMetaSql = "UPDATE data_point_meta_information SET data_point_type = ? WHERE data_point_type = ?"
     private val renameUuidSql = "UPDATE data_point_uuid_map SET data_point_identifier = ? WHERE data_point_identifier = ?"
 
@@ -41,17 +43,32 @@ class V19__UnifySfdrAndPcafEnumDataPointTypesTest : BaseMockedFlywayMigrationTes
     }
 
     @Test
-    fun `check that colliding PCAF data points are deleted with the PCAF type and the SFDR type as parameters`() {
+    fun `check that older colliding active data points are deactivated with the correct parameters`() {
         stubPreparedStatement(1)
         val (sfdrType, pcafType) = renameMap.entries.first().toPair()
 
-        migration.deleteCollidingPcafDataPoints(mockContext, deleteMetaSql, sfdrType, pcafType)
+        migration.deactivateOlderCollidingActiveDataPoints(mockContext, sfdrType, pcafType)
 
-        verify(mockConnection).prepareStatement(deleteMetaSql)
-        verify(mockPreparedStatement).setString(1, pcafType)
-        verify(mockPreparedStatement).setString(2, sfdrType)
+        verify(mockConnection).prepareStatement(deactivateSql)
+        verify(mockPreparedStatement).setString(1, sfdrType)
+        verify(mockPreparedStatement).setString(2, pcafType)
+        verify(mockPreparedStatement).setString(3, sfdrType)
+        verify(mockPreparedStatement).setString(4, pcafType)
+        verify(mockPreparedStatement).setString(5, sfdrType)
         verify(mockPreparedStatement).executeUpdate()
         verify(mockPreparedStatement).close()
+    }
+
+    @Test
+    fun `check that the deactivation statement only targets the older of two colliding active data points`() {
+        assertTrue(deactivateSql.startsWith("UPDATE data_point_meta_information older SET currently_active = NULL"))
+        assertTrue(deactivateSql.contains("older.currently_active = true"))
+        assertTrue(deactivateSql.contains("newer.currently_active = true"))
+        assertTrue(deactivateSql.contains("newer.data_point_type <> older.data_point_type"))
+        assertTrue(deactivateSql.contains("newer.company_id = older.company_id"))
+        assertTrue(deactivateSql.contains("newer.reporting_period = older.reporting_period"))
+        assertTrue(deactivateSql.contains("newer.upload_time > older.upload_time"))
+        assertFalse(deactivateSql.contains("DELETE", ignoreCase = true))
     }
 
     @Test
@@ -71,19 +88,7 @@ class V19__UnifySfdrAndPcafEnumDataPointTypesTest : BaseMockedFlywayMigrationTes
     }
 
     @Test
-    fun `check that the delete statements only target PCAF data points colliding with SFDR data points`() {
-        listOf(deleteUuidSql, deleteMetaSql).forEach { sql ->
-            assert(sql.contains("p.data_point_type = ?"))
-            assert(sql.contains("s.data_point_type = ?"))
-            assert(sql.contains("s.company_id = p.company_id"))
-            assert(sql.contains("s.reporting_period = p.reporting_period"))
-        }
-        assert(deleteUuidSql.startsWith("DELETE FROM data_point_uuid_map WHERE data_point_uuid IN"))
-        assert(deleteMetaSql.startsWith("DELETE FROM data_point_meta_information WHERE data_point_id IN"))
-    }
-
-    @Test
-    fun `check that colliding PCAF data points are deleted before the SFDR data point types are renamed`() {
+    fun `check that colliding data points are deactivated before the SFDR data point types are renamed`() {
         stubTablesExist(tableNames, true)
         stubPreparedStatement(1)
 
@@ -91,15 +96,11 @@ class V19__UnifySfdrAndPcafEnumDataPointTypesTest : BaseMockedFlywayMigrationTes
 
         val inOrder = inOrder(mockConnection)
         repeat(renameMap.size) {
-            inOrder.verify(mockConnection).prepareStatement(deleteUuidSql)
-            inOrder.verify(mockConnection).prepareStatement(deleteMetaSql)
+            inOrder.verify(mockConnection).prepareStatement(deactivateSql)
             inOrder.verify(mockConnection).prepareStatement(renameMetaSql)
             inOrder.verify(mockConnection).prepareStatement(renameUuidSql)
         }
-        verify(mockConnection, times(4 * renameMap.size)).prepareStatement(any<String>())
-        renameMap.forEach { (sfdrType, pcafType) ->
-            verify(mockPreparedStatement, times(4)).setString(2, sfdrType)
-            verify(mockPreparedStatement, times(4)).setString(1, pcafType)
-        }
+        verify(mockConnection, times(3 * renameMap.size)).prepareStatement(any<String>())
+        verify(mockConnection, never()).prepareStatement(argThat<String> { contains("DELETE", ignoreCase = true) })
     }
 }

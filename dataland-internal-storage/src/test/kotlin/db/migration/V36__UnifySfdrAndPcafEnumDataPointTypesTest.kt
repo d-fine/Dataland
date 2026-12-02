@@ -89,11 +89,11 @@ class V36__UnifySfdrAndPcafEnumDataPointTypesTest : BaseFlywayMigrationTest() {
     }
 
     @Test
-    fun `check that the SFDR data point is kept and the PCAF data point is deleted in case of a collision`() {
+    fun `check that both the SFDR and the PCAF data point are kept in case of a collision`() {
         assertMigrated("collisionSfdrSector", PCAF_SECTOR)
         assertMigrated("collisionSfdrExchangeStatus", PCAF_EXCHANGE_STATUS)
-        assertTrue(dataPointItemRepository.findById(savedItems.getValue("collisionPcafSector").dataPointId).isEmpty)
-        assertTrue(dataPointItemRepository.findById(savedItems.getValue("collisionPcafExchangeStatus").dataPointId).isEmpty)
+        assertMigrated("collisionPcafSector", PCAF_SECTOR)
+        assertMigrated("collisionPcafExchangeStatus", PCAF_EXCHANGE_STATUS)
     }
 
     @Test
