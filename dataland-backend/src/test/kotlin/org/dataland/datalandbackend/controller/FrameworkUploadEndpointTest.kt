@@ -126,12 +126,13 @@ class FrameworkUploadEndpointTest(
     }
 
     @Test
-    fun `posting a dataset of a non uploadable framework returns 404 with and without trailing slash`() {
+    fun `posting a dataset of a non uploadable framework returns 405 with and without trailing slash`() {
         nonUploadableFrameworks().forEach { framework ->
             listOf("", "/").forEach { pathSuffix ->
                 postDataset(framework, pathSuffix)
-                    .andExpect(status().isNotFound)
-                    .andExpect(jsonPath("$.errors[0].summary").value("Dataset upload not supported."))
+                    .andExpect(status().isMethodNotAllowed)
+                    .andExpect(jsonPath("$.errors[0].errorType").value("method-not-allowed"))
+                    .andExpect(jsonPath("$.errors[0].summary").value("Method POST not allowed."))
             }
         }
     }

@@ -23,7 +23,7 @@ import java.time.Instant
  * @param dataExportService service for handling data export to CSV and JSON
  * @param companyQueryManager service to retrieve company information
  */
-open class UploadableDataController<T>(
+open class DataUploadController<T>(
     datasetStorageService: DatasetStorageService,
     dataMetaInformationManager: DataMetaInformationManager,
     dataExportService: DataExportService<T>,
@@ -49,7 +49,15 @@ open class UploadableDataController<T>(
         logger.info(logMessageBuilder.postCompanyAssociatedDataMessage(userId, dataType, companyId, reportingPeriod))
 
         val uploadTime = Instant.now().toEpochMilli()
-        val datasetToStore = buildStorableDataset(companyAssociatedData, userId, uploadTime)
+        val datasetToStore =
+            StorableDataset(
+                companyId = companyAssociatedData.companyId,
+                dataType = dataType,
+                uploaderUserId = userId,
+                uploadTime = uploadTime,
+                reportingPeriod = companyAssociatedData.reportingPeriod,
+                data = defaultObjectMapper.writeValueAsString(companyAssociatedData.data),
+            )
         val correlationId = IdUtils.generateCorrelationId(companyId = companyAssociatedData.companyId, dataId = null)
         val dataIdOfPostedData = datasetStorageService.storeDataset(datasetToStore, bypassQa, correlationId)
 
@@ -63,18 +71,4 @@ open class UploadableDataController<T>(
             ),
         )
     }
-
-    private fun buildStorableDataset(
-        companyAssociatedData: CompanyAssociatedData<T>,
-        userId: String,
-        uploadTime: Long,
-    ): StorableDataset =
-        StorableDataset(
-            companyId = companyAssociatedData.companyId,
-            dataType = dataType,
-            uploaderUserId = userId,
-            uploadTime = uploadTime,
-            reportingPeriod = companyAssociatedData.reportingPeriod,
-            data = defaultObjectMapper.writeValueAsString(companyAssociatedData.data),
-        )
 }
