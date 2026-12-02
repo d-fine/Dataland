@@ -29,54 +29,61 @@ const isDevelopmentCd = executionEnvironment === 'developmentCd';
 const isPreviewCd = executionEnvironment === 'previewCd';
 
 /**
- * The development CD does not use groups 1 - 6. It uses two dedicated groups that are run one after another:
+ * The development and preview CD do not use groups 1 - 6. They use dedicated groups that are run one after another:
  * 201 - Smoke tests: fast, no prepopulated data needed. A failure should stop the pipeline early.
- * 202 - Critical user journeys: need prepopulated data.
- * Specs are listed individually, so new specs are not run in the development CD unless they are added here.
+ * 202 - Read-only user journeys: need prepopulated data. Currently only run in the development CD.
+ * Specs are listed individually, so new specs are not run in a CD unless they are added here.
  */
-const developmentCdSmokeGroup = 201;
-const developmentCdJourneyGroup = 202;
+const cdSmokeGroup = 201;
+const cdJourneyGroup = 202;
 
-if (isDevelopmentCd) {
-  if (testGroupingDisabled || cypressTestGroup === developmentCdSmokeGroup) {
-    require('./infrastructure');
+/**
+ * Smoke specs run by every CD. They verify that the deployment works (services reachable, login, headers, admin
+ * console protection). Functional behaviour is already covered by the CI and is not repeated here.
+ */
+function requireBaselineSmokeSpecs(): void {
+  require('./infrastructure');
+  require('./user-authentication/Login');
+  require('./user-authentication/VisitPagesUnauth');
+  require('./user-authentication/VerifyPkceFlow');
+  require('./landing-page/Website');
+  require('./swagger-ui/Swagger');
+  // Needs the admin tunnel (see CypressCdTests.yaml).
+  require('./admin-tools/AdminConsoleSecurity');
+}
 
-    describe('User Authentication Tests', () => {
-      require('./user-authentication/Login');
-      require('./user-authentication/VisitPagesUnauth');
-      require('./user-authentication/VerifyPkceFlow');
-    });
-    describe('Website Tests', () => {
-      require('./landing-page/Website');
-    });
-    describe('Swagger UI tests', () => {
-      require('./swagger-ui/Swagger');
-    });
-    describe('User api key tests', () => {
-      require('./user-api-key/DropDownMenuApiKeyElement');
-      require('./user-api-key/GenerateApiKey');
-    });
-    /**
-     * Needs the admin tunnel (see CypressCdTests.yaml), because the file also contains the test that checks
-     * that the admin console is reachable via dataland-admin.
-     */
-    require('./admin-tools/AdminConsoleSecurity');
+/**
+ * Smoke specs that only the development CD runs in addition to the baseline. Add development-only specs here.
+ */
+function requireDevelopmentCdSpecificSmokeSpecs(): void {}
+
+/**
+ * Smoke specs that only the preview CD runs in addition to the baseline. Add preview-only specs here.
+ */
+function requirePreviewCdSpecificSmokeSpecs(): void {}
+
+/**
+ * Read-only journey specs of the development CD. They need prepopulated data. Add development-only specs here.
+ */
+function requireDevelopmentCdJourneySpecs(): void {
+  require('./search-company-framework-data/SearchCompaniesForFrameworkData');
+}
+
+if (isDevelopmentCd || isPreviewCd) {
+  if (testGroupingDisabled || cypressTestGroup === cdSmokeGroup) {
+    requireBaselineSmokeSpecs();
+    if (isDevelopmentCd) {
+      requireDevelopmentCdSpecificSmokeSpecs();
+    } else {
+      requirePreviewCdSpecificSmokeSpecs();
+    }
   }
 
-  if (testGroupingDisabled || cypressTestGroup === developmentCdJourneyGroup) {
+  if (isDevelopmentCd && (testGroupingDisabled || cypressTestGroup === cdJourneyGroup)) {
     if (runPrepopulation) {
-      if (!singlePopulate || cypressTestGroup === developmentCdJourneyGroup) {
-        require('./prepopulation');
-      } else {
-        require('./prepopulation/AwaitPrepopulation');
-      }
+      require('./prepopulation');
     }
-
-    require('./framework-view-and-upload-journey/UploadFrameworkDataJourney');
-    require('./eutaxonomy-financials-2026-73/DataIntegrity');
-    require('./eutaxonomy-non-financials-2026-73/DataIntegrity');
-    require('./search-company-framework-data/SearchCompaniesForFrameworkData');
-    require('./data-download/DataDownload');
+    requireDevelopmentCdJourneySpecs();
   }
 } else {
   require('./infrastructure');
@@ -90,33 +97,22 @@ if (isDevelopmentCd) {
   }
 
   if (testGroupingDisabled || cypressTestGroup === 1) {
-    if (isPreviewCd) {
-      require('./landing-page');
-      require('./swagger-ui');
-      require('./user-api-key');
-    } else {
-      require('./landing-page');
-      require('./swagger-ui');
-      require('./user-api-key');
-      require('./framework-view-and-upload-journey');
-      require('./company-cockpit');
-    }
+    require('./landing-page');
+    require('./swagger-ui');
+    require('./user-api-key');
+    require('./framework-view-and-upload-journey');
+    require('./company-cockpit');
   }
 
   if (testGroupingDisabled || cypressTestGroup === 2) {
-    if (isPreviewCd) {
-      require('./eutaxonomy-financials-2026-73');
-      require('./eutaxonomy-non-financials-2026-73');
-    } else {
-      require('./eu-taxonomy-financials');
-      require('./eutaxonomy-financials-2026-73');
-      require('./eu-taxonomy-non-financials');
-      require('./eutaxonomy-non-financials-2026-73');
-      require('./company-ownership');
-      require('./user-experience');
-      require('./portfolios');
-      require('./data-sourcing');
-    }
+    require('./eu-taxonomy-financials');
+    require('./eutaxonomy-financials-2026-73');
+    require('./eu-taxonomy-non-financials');
+    require('./eutaxonomy-non-financials-2026-73');
+    require('./company-ownership');
+    require('./user-experience');
+    require('./portfolios');
+    require('./data-sourcing');
   }
 
   if (testGroupingDisabled || cypressTestGroup === 3) {
@@ -130,21 +126,15 @@ if (isDevelopmentCd) {
   }
 
   if (testGroupingDisabled || cypressTestGroup === 4) {
-    if (!isPreviewCd) {
-      require('./search-company-framework-data');
-    }
+    require('./search-company-framework-data');
   }
 
   if (testGroupingDisabled || cypressTestGroup === 5) {
-    if (!isPreviewCd) {
-      require('./data-download');
-    }
+    require('./data-download');
   }
 
   if (testGroupingDisabled || cypressTestGroup === 6) {
-    if (!isPreviewCd) {
-      require('./quality-assurance');
-      require('./judgement');
-    }
+    require('./quality-assurance');
+    require('./judgement');
   }
 }
