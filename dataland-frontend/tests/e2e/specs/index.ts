@@ -50,6 +50,8 @@ function requireBaselineSmokeSpecs(): void {
   require('./swagger-ui/Swagger');
   // Needs the admin tunnel (see CypressCdTests.yaml).
   require('./admin-tools/AdminConsoleSecurity');
+  // Checks that all RabbitMQ queues exist, i.e. that the services are connected to the message broker.
+  require('./admin-tools/RabbitMQAdmin');
 }
 
 /**
@@ -82,6 +84,8 @@ if (isDevelopmentCd || isPreviewCd) {
   if (isDevelopmentCd && (testGroupingDisabled || cypressTestGroup === cdJourneyGroup)) {
     if (runPrepopulation) {
       require('./prepopulation');
+      // Fails with a clear message if the prepopulation did not complete.
+      require('./prepopulation/AwaitPrepopulation');
     }
     requireDevelopmentCdJourneySpecs();
   }

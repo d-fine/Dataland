@@ -215,6 +215,10 @@ jobs:
         run: ./deployment/verifyImagesRemote.sh
         env:
           TARGETSERVER_URL: ${{ vars.TARGETSERVER_URL }}
+      - name: Verify that all services are healthy
+        run: ./deployment/verifyServicesHealthRemote.sh
+        env:
+          TARGETSERVER_URL: ${{ vars.TARGETSERVER_URL }}
   select-e2e-tests:
     runs-on: ubuntu-latest
     environment: ${{ github.event.inputs.whichEnvironment }}
