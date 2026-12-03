@@ -244,7 +244,7 @@ jobs:
     needs:
       - select-e2e-tests
       - cd-smoke-tests
-    if: needs.select-e2e-tests.outputs.executionEnvironment == 'developmentCd'
+    if: needs.select-e2e-tests.outputs.executionEnvironment == 'developmentCd' || needs.select-e2e-tests.outputs.executionEnvironment == 'previewCd'
     uses: ./.github/workflows/CypressCdTests.yaml
     secrets: inherit
     with:

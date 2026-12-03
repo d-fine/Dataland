@@ -30,26 +30,31 @@ const isPreviewCd = executionEnvironment === 'previewCd';
 
 /**
  * The development and preview CD do not use groups 1 - 6. They use dedicated groups that are run one after another:
- * 201 - Smoke tests: fast, no prepopulated data needed. A failure should stop the pipeline early.
- * 202 - Read-only user journeys: need prepopulated data. Currently only run in the development CD.
+ * 201 - Smoke tests: fast, no prepopulated data needed, and everything that needs the admin tunnel. A failure should
+ *       stop the pipeline early.
+ * 202 - Read-only user journeys: slower specs that exercise user flows. Run in the development and preview CD.
+ *       Only the development CD prepopulates data.
  * Specs are listed individually, so new specs are not run in a CD unless they are added here.
  */
 const cdSmokeGroup = 201;
 const cdJourneyGroup = 202;
 
 /**
- * Smoke specs run by every CD. They verify that the deployment works (services reachable, login, headers, admin
- * console protection). Functional behaviour is already covered by the CI and is not repeated here.
+ * Smoke specs run by every CD. They verify that the deployment works (services reachable, login, registration,
+ * headers, admin tools). Specs that need the admin tunnel (see CypressCdTests.yaml) must live in this group.
  */
 function requireBaselineSmokeSpecs(): void {
   require('./infrastructure');
   require('./user-authentication/Login');
   require('./user-authentication/VisitPagesUnauth');
   require('./user-authentication/VerifyPkceFlow');
+  require('./user-authentication/VerifyEmailLogoExists');
+  // Verifies the newly registered user via the admin console, so it needs the admin tunnel.
+  require('./user-authentication/Register');
   require('./landing-page/Website');
   require('./swagger-ui/Swagger');
-  // Needs the admin tunnel (see CypressCdTests.yaml).
   require('./admin-tools/AdminConsoleSecurity');
+  require('./admin-tools/PGAdmin');
   // Checks that all RabbitMQ queues exist, i.e. that the services are connected to the message broker.
   require('./admin-tools/RabbitMQAdmin');
 }
@@ -65,7 +70,17 @@ function requireDevelopmentCdSpecificSmokeSpecs(): void {}
 function requirePreviewCdSpecificSmokeSpecs(): void {}
 
 /**
- * Read-only journey specs of the development CD. They need prepopulated data. Add development-only specs here.
+ * Read-only journey specs run by every CD. They do not need prepopulated data (their describeIf blocks skip what does).
+ */
+function requireBaselineJourneySpecs(): void {
+  require('./user-api-key');
+  require('./user-authentication/LandingPageRedirect');
+  require('./user-authentication/SessionTimeout');
+  require('./search-company-framework-data/SearchCompaniesForFrameworkDataDropdownFilter');
+}
+
+/**
+ * Journey specs that only the development CD runs. They need prepopulated data.
  */
 function requireDevelopmentCdJourneySpecs(): void {
   require('./search-company-framework-data/SearchCompaniesForFrameworkData');
@@ -81,13 +96,16 @@ if (isDevelopmentCd || isPreviewCd) {
     }
   }
 
-  if (isDevelopmentCd && (testGroupingDisabled || cypressTestGroup === cdJourneyGroup)) {
-    if (runPrepopulation) {
+  if (testGroupingDisabled || cypressTestGroup === cdJourneyGroup) {
+    if (isDevelopmentCd && runPrepopulation) {
       require('./prepopulation');
       // Fails with a clear message if the prepopulation did not complete.
       require('./prepopulation/AwaitPrepopulation');
     }
-    requireDevelopmentCdJourneySpecs();
+    requireBaselineJourneySpecs();
+    if (isDevelopmentCd) {
+      requireDevelopmentCdJourneySpecs();
+    }
   }
 } else {
   require('./infrastructure');
