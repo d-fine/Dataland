@@ -46,11 +46,12 @@ const cdJourneyGroup = 202;
 function requireBaselineSmokeSpecs(): void {
   require('./infrastructure');
   require('./user-authentication/Login');
+  // Verifies the newly registered user via the admin console, so it needs the admin tunnel.
+  require('./user-authentication/Register');
   require('./user-authentication/VisitPagesUnauth');
   require('./user-authentication/VerifyPkceFlow');
   require('./user-authentication/VerifyEmailLogoExists');
-  // Verifies the newly registered user via the admin console, so it needs the admin tunnel.
-  require('./user-authentication/Register');
+  require('./user-authentication/SessionTimeout');
   require('./landing-page/Website');
   require('./swagger-ui/Swagger');
   require('./admin-tools/AdminConsoleSecurity');
@@ -75,7 +76,6 @@ function requirePreviewCdSpecificSmokeSpecs(): void {}
 function requireBaselineJourneySpecs(): void {
   require('./user-api-key');
   require('./user-authentication/LandingPageRedirect');
-  require('./user-authentication/SessionTimeout');
   require('./search-company-framework-data/SearchCompaniesForFrameworkDataDropdownFilter');
 }
 
