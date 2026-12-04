@@ -75,8 +75,11 @@ jobs:
             ./dataland-frontend/src/generated/
   merge-artefacts:
     runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.deploy-to-server-with-latest-built-images.result == 'success' && needs.cd-smoke-tests.result != 'failure' && needs.cd-journey-tests.result != 'failure' }}
     needs:
-      - e2e-tests
+      - deploy-to-server-with-latest-built-images
+      - cd-smoke-tests
+      - cd-journey-tests
     steps:
       - name: Merge Docker Image Artifacts
         uses: actions/upload-artifact/merge@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
@@ -212,101 +215,39 @@ jobs:
         run: ./deployment/verifyImagesRemote.sh
         env:
           TARGETSERVER_URL: ${{ vars.TARGETSERVER_URL }}
-  e2e-tests:
+      - name: Verify that all services are healthy
+        run: ./deployment/verifyServicesHealthRemote.sh
+        env:
+          TARGETSERVER_URL: ${{ vars.TARGETSERVER_URL }}
+  select-e2e-tests:
     runs-on: ubuntu-latest
     environment: ${{ github.event.inputs.whichEnvironment }}
     needs:
       - deploy-to-server-with-latest-built-images
-      - upload-dataland-frontend-client
-    strategy:
-      fail-fast: false
-      matrix:
-        testGroup: [ 1,2,3,4,5,6 ]
+    outputs:
+      executionEnvironment: ${{ steps.read.outputs.executionEnvironment }}
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6
-      - uses: ./.github/workflows/logObjects
-        name: log job contexts
-        with:
-          task: e2e-tests-${{ matrix.testGroup }}
-          env: ${{ toJSON(env) }}
-          job: ${{ toJSON(job) }}
-          steps: ${{ toJSON(steps) }}
-          strategy: ${{ toJSON(strategy) }}
-          matrix: ${{ toJSON(matrix) }}
-          needs: ${{ toJSON(needs) }}
-          inputs: ${{ toJSON(inputs) }}
-          vars: ${{ toJSON(vars) }}
-      - name: Login to Github Packages with retry
-        run: |
-          success=false
-          for i in 1 2 3; do
-            echo "Attempt $i to login to ghcr.io..."
-            if echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin; then
-              success=true
-              echo "Successfully logged in to ghcr.io"
-              break
-            else
-              echo "Login failed. Waiting 15 seconds before retrying..."
-              sleep 15
-            fi
-          done
-          if [ "$success" = false ]; then
-            echo "Error: Failed to login to ghcr.io after 3 attempts."
-            exit 1
-          fi
-      - name: Download frontend dependencies
-        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8
-        with:
-          name: frontendDependencies
-          path: ./dataland-frontend/
-      - name: Install UPower to disable warning messages
-        run: sudo apt update && sudo apt install upower
-      - name: Setup SSH tunnel to admin NGINX
-        run: |
-          if [[ ${{ matrix.testGroup }} == 3 ]]; then
-            ./deployment/setup_admin_ssh_tunnel.sh
-          else
-            echo "There is no connection to admin ports established."
-          fi
-        env:
-          TARGETSERVER_HOST_KEYS: ${{ vars.TARGETSERVER_HOST_KEYS }}
-          TARGETSERVER_URL: ${{ vars.TARGETSERVER_URL }}
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-      - name: check deployment
-        run: cd dataland-frontend && npm install && npm run testgithubenvironment --url="https://${{ vars.TARGETSERVER_URL }}"
-        env:
-          ELECTRON_EXTRA_LAUNCH_ARGS: "--ignore-connections-limit=dataland.com,test.dataland.com,dev1.dataland.com,dev2.dataland.com,dev3.dataland.com,clone.dataland.com"
-          KEYCLOAK_READER_PASSWORD: ${{ secrets.KEYCLOAK_READER_PASSWORD }}
-          KEYCLOAK_UPLOADER_PASSWORD: ${{ secrets.KEYCLOAK_UPLOADER_PASSWORD }}
-          KEYCLOAK_REVIEWER_PASSWORD: ${{ secrets.KEYCLOAK_REVIEWER_PASSWORD }}
-          KEYCLOAK_JUDGE_PASSWORD: ${{ secrets.KEYCLOAK_JUDGE_PASSWORD }}
-          KEYCLOAK_PREMIUM_USER_PASSWORD: ${{ secrets.KEYCLOAK_PREMIUM_USER_PASSWORD }}
-          KEYCLOAK_DATALAND_ADMIN_PASSWORD: ${{ secrets.KEYCLOAK_DATALAND_ADMIN_PASSWORD }}
-          KC_BOOTSTRAP_ADMIN_USERNAME: ${{ vars.KC_BOOTSTRAP_ADMIN_USERNAME }}
-          KC_BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.KC_BOOTSTRAP_ADMIN_PASSWORD }}
-          PGADMIN_PASSWORD: ${{ secrets.PGADMIN_PASSWORD }}
-          CYPRESS_RESET_DATABASE: ${{ github.event.inputs.resetStackAndRepopulate }}
-          CYPRESS_EXECUTION_ENVIRONMENT: ${{ vars.CYPRESS_EXECUTION_ENVIRONMENT }}
-          CYPRESS_TEST_GROUP: ${{ matrix.testGroup }}
-          CYPRESS_SINGLE_POPULATE: true
-          CYPRESS_RUN_PREPOPULATION: ${{ github.event.inputs.resetStackAndRepopulate }}
-          RABBITMQ_USER: ${{ vars.RABBITMQ_USER }}
-          RABBITMQ_PASS: ${{ secrets.RABBITMQ_PASS }}
-          RABBITMQ_PASS_HASH: ${{ secrets.RABBITMQ_PASS_HASH }}
-          LOGGING_OPTIONS_MAX_SIZE: ${{ vars.LOGGING_OPTIONS_MAX_SIZE }}
-          LOGGING_OPTIONS_MAX_FILE: ${{ vars.LOGGING_OPTIONS_MAX_FILE }}
-          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
-          LOKI_VOLUME: ${{ vars.LOKI_VOLUME }}
-          SLACK_ALERT_URL: ${{ secrets.SLACK_ALERT_URL }}
-          SLACK_CRITICAL_ALERT_URL: ${{ secrets.SLACK_CRITICAL_ALERT_URL }}
-      - name: Move Cypress Results
-        if: always()
-        run: |
-          mkdir -p ./dataland-frontend/cypressresult ./dataland-frontend/cypressresult/${{ matrix.testGroup }} ./dataland-frontend/cypress && 7z a -t7z -mhe=on -p"${{ secrets.SENSITIVE_ARTIFACT_ENCRYPTION_KEY }}" ./dataland-frontend/cypressresult/${{ matrix.testGroup }}/out.7z ./dataland-frontend/cypress/
-      - name: Upload FE E2E Cypress Results
-        if: always()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
-        with:
-          name: cypress-${{ matrix.testGroup }}
-          path: ./dataland-frontend/cypressresult/
-          retention-days: 1
+      - id: read
+        run: echo "executionEnvironment=${{ vars.CYPRESS_EXECUTION_ENVIRONMENT }}" >> "$GITHUB_OUTPUT"
+  cd-smoke-tests:
+    needs:
+      - select-e2e-tests
+      - upload-dataland-frontend-client
+    if: needs.select-e2e-tests.outputs.executionEnvironment == 'developmentCd' || needs.select-e2e-tests.outputs.executionEnvironment == 'previewCd'
+    uses: ./.github/workflows/CypressCdTests.yaml
+    secrets: inherit
+    with:
+      testGroup: '201'
+      whichEnvironment: ${{ github.event.inputs.whichEnvironment }}
+      resetStackAndRepopulate: ${{ github.event.inputs.resetStackAndRepopulate == 'true' }}
+  cd-journey-tests:
+    needs:
+      - select-e2e-tests
+      - cd-smoke-tests
+    if: needs.select-e2e-tests.outputs.executionEnvironment == 'developmentCd' || needs.select-e2e-tests.outputs.executionEnvironment == 'previewCd'
+    uses: ./.github/workflows/CypressCdTests.yaml
+    secrets: inherit
+    with:
+      testGroup: '202'
+      whichEnvironment: ${{ github.event.inputs.whichEnvironment }}
+      resetStackAndRepopulate: ${{ github.event.inputs.resetStackAndRepopulate == 'true' }}
