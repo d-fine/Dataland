@@ -182,6 +182,7 @@ services:
 
     <<: *uncritical-constants-env
     environment:
+      <<: *rabbit-mq-user-and-pass
       JAVA_TOOL_OPTIONS: *java-tool-options
       INTERNAL_BACKEND_URL: ${INTERNAL_BACKEND_URL:-http://backend:8080/api}
       PROXY_PRIMARY_URL: ${PROXY_PRIMARY_URL:-local-dev.dataland.com}

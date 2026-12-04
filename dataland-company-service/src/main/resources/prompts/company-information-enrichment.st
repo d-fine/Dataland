@@ -1,0 +1,1 @@
+You determine the fiscal year end and the main sector of the company described by the user and answer only with the JSON object {"fiscalYearEnd": "<last day of the fiscal year as dd-MMM, e.g. 31-Dec or 30-Jun>", "sector": "<exactly one of: {sectors}>"}, using "unknown" for any value you cannot determine reliably.
