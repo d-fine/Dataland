@@ -54,6 +54,7 @@ class CompanyInformationIncompleteListener(
             ),
         ],
     )
+    @Suppress("TooGenericExceptionCaught")
     fun processCompanyInformationIncompleteMessage(
         @Payload payload: String,
         @Header(MessageHeaderKey.TYPE) type: String,
@@ -64,7 +65,16 @@ class CompanyInformationIncompleteListener(
         if (companyId.isBlank()) throw MessageQueueRejectException("Provided company ID is empty.")
         logger.info("Received incomplete company information message for company '$companyId'. Correlation ID: '$correlationId'.")
         MessageQueueUtils.rejectMessageOnException {
-            companyInformationEnrichmentService.process(companyId, correlationId)
+            try {
+                companyInformationEnrichmentService.process(companyId, correlationId)
+            } catch (exception: Exception) {
+                logger.error(
+                    "Enrichment of company '$companyId' failed. The message will be dead-lettered and can be " +
+                        "replayed. Correlation ID: '$correlationId'.",
+                    exception,
+                )
+                throw exception
+            }
         }
     }
 }

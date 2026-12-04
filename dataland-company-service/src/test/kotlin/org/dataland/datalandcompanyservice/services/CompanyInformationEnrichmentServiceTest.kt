@@ -3,6 +3,7 @@ package org.dataland.datalandcompanyservice.services
 import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalandcompanyservice.model.EnrichmentCompany
 import org.dataland.datalandcompanyservice.model.EnrichmentResult
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -134,7 +135,7 @@ class CompanyInformationEnrichmentServiceTest {
     }
 
     @Test
-    fun `a failing patch is propagated and the company is not logged`() {
+    fun `a failing patch is propagated and the company is logged`() {
         givenCompany()
         givenResult(EnrichmentResult(null, "Energy"))
         doThrow(IllegalStateException("backend down"))
@@ -142,6 +143,32 @@ class CompanyInformationEnrichmentServiceTest {
             .patchFiscalYearEndAndSector(companyId, null, "Energy")
 
         assertThrows<IllegalStateException> { service.process(companyId, correlationId) }
-        verify(incompleteCompanyLogService, never()).registerIncompleteCompany(any(), any())
+        verify(incompleteCompanyLogService).registerIncompleteCompany(companyId, correlationId)
+    }
+
+    @Test
+    fun `a failing fetch is propagated and the company is logged`() {
+        doThrow(IllegalStateException("backend down"))
+            .whenever(datalandCompanyService)
+            .getCompanyForEnrichment(companyId)
+
+        assertThrows<IllegalStateException> { service.process(companyId, correlationId) }
+        verify(enrichmentProvider, never()).enrich(any())
+        verify(incompleteCompanyLogService).registerIncompleteCompany(companyId, correlationId)
+    }
+
+    @Test
+    fun `the original error is propagated if logging the company fails too`() {
+        givenCompany()
+        givenResult(EnrichmentResult(null, "Energy"))
+        doThrow(IllegalStateException("backend down"))
+            .whenever(datalandCompanyService)
+            .patchFiscalYearEndAndSector(companyId, null, "Energy")
+        doThrow(RuntimeException("user service down"))
+            .whenever(incompleteCompanyLogService)
+            .registerIncompleteCompany(companyId, correlationId)
+
+        val thrown = assertThrows<IllegalStateException> { service.process(companyId, correlationId) }
+        assertEquals("backend down", thrown.message)
     }
 }

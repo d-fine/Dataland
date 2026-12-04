@@ -11,7 +11,9 @@ import org.springframework.stereotype.Service
  * - some missing fields determined: they are patched and the company is logged for a human
  * - no missing field determined: nothing is patched and the company is logged for a human
  * Existing values are never overwritten.
+ * If fetching or patching the company fails, the company is logged for a human (best effort) and the error is rethrown.
  */
+@Suppress("TooGenericExceptionCaught")
 @Service
 class CompanyInformationEnrichmentService(
     private val datalandCompanyService: DatalandCompanyService,
@@ -38,6 +40,9 @@ class CompanyInformationEnrichmentService(
                     exception,
                 )
                 return
+            } catch (exception: Exception) {
+                registerForHumanBestEffort(companyId, correlationId)
+                throw exception
             }
         if (!company.isFiscalYearEndMissing && !company.isSectorMissing) {
             logger.info("Company '$companyId' is already complete. Skipping. Correlation ID: '$correlationId'.")
@@ -58,7 +63,12 @@ class CompanyInformationEnrichmentService(
                 "fiscalYearEnd".takeIf { company.isFiscalYearEndMissing && fiscalYearEnd == null },
                 "sector".takeIf { company.isSectorMissing && sector == null },
             )
-        datalandCompanyService.patchFiscalYearEndAndSector(company.companyId, fiscalYearEnd, sector)
+        try {
+            datalandCompanyService.patchFiscalYearEndAndSector(company.companyId, fiscalYearEnd, sector)
+        } catch (exception: Exception) {
+            registerForHumanBestEffort(company.companyId, correlationId)
+            throw exception
+        }
         val context =
             "company '${company.companyId}' (patched fiscalYearEnd=$fiscalYearEnd, sector=$sector, " +
                 "still missing=$stillMissing). Correlation ID: '$correlationId'."
@@ -76,6 +86,20 @@ class CompanyInformationEnrichmentService(
                 incompleteCompanyLogService.registerIncompleteCompany(company.companyId, correlationId)
                 logger.warn("Enrichment failed, logged for a human: $context")
             }
+        }
+    }
+
+    private fun registerForHumanBestEffort(
+        companyId: String,
+        correlationId: String,
+    ) {
+        try {
+            incompleteCompanyLogService.registerIncompleteCompany(companyId, correlationId)
+        } catch (exception: Exception) {
+            logger.error(
+                "Could not register company '$companyId' in the human log. Correlation ID: '$correlationId'.",
+                exception,
+            )
         }
     }
 }
