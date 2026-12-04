@@ -136,6 +136,7 @@ describeIf(
       });
 
       cy.get('[data-test="big-decimal-input"] input').blur();
+      cy.get('[data-test="big-decimal-input"] input').should('have.value', '1,234.56');
       saveDataPoint();
 
       cy.get('div.p-dialog-content').should('not.exist');

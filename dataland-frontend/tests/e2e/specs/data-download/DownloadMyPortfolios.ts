@@ -364,7 +364,8 @@ for (const config of frameworkTestConfigs) {
         for (const year of reportingYearsToSelect) {
           cy.get('.p-multiselect-list').contains(year).click();
         }
-        cy.get('body').click(0, 0);
+        cy.get('[data-test="reportingPeriodSelector"]').click();
+        cy.get('.p-multiselect-overlay').should('not.exist');
       });
 
       testDownloadPortfolio(
