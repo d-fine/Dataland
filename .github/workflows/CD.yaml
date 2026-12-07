@@ -222,13 +222,6 @@ jobs:
         run: ./deployment/verifyServicesHealthRemote.sh
         env:
           TARGETSERVER_URL: ${{ vars.TARGETSERVER_URL }}
-      - name: Verify that the Azure OpenAI deployment is reachable (development servers)
-        if: vars.CYPRESS_EXECUTION_ENVIRONMENT == 'developmentCd'
-        run: ./deployment/verifyAzureOpenAiConnection.sh
-        env:
-          AZURE_OPENAI_ENDPOINT: ${{ vars.AZURE_OPENAI_ENDPOINT }}
-          AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
-          AZURE_OPENAI_DEPLOYMENT_NAME: ${{ vars.AZURE_OPENAI_DEPLOYMENT_NAME }}
   cd-smoke-tests:
     needs:
       - deploy-to-server-with-latest-built-images

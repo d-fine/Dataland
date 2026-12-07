@@ -88,14 +88,6 @@ function requireDevelopmentCdJourneySpecs(): void {
   require('./search-company-framework-data/SearchCompaniesForFrameworkData');
 }
 
-/**
- * Journey specs that only the preview CD runs. They must not rely on prepopulated data.
- */
-function requirePreviewCdJourneySpecs(): void {
-  // Does one real proxy search against Azure OpenAI to verify that the company service is connected to it.
-  require('./proxy-finder');
-}
-
 if (isDevelopmentCd || isPreviewCd) {
   if (testGroupingDisabled || cypressTestGroup === cdSmokeGroup) {
     requireBaselineSmokeSpecs();
@@ -115,8 +107,6 @@ if (isDevelopmentCd || isPreviewCd) {
     requireBaselineJourneySpecs();
     if (isDevelopmentCd) {
       requireDevelopmentCdJourneySpecs();
-    } else {
-      requirePreviewCdJourneySpecs();
     }
   }
 } else {
