@@ -5,10 +5,30 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class CompanySectorsTest {
+    /**
+     * Pins the exact sector labels the enrichment may write. The labels are derived from the generated backend enum
+     * PcafGeneralCompanyMainPcafSectorOptions, so if this test fails the enum has changed: decide how to handle the
+     * stored sector values and the prompt before updating this list.
+     */
     @Test
-    fun `the sectors are the display labels of the main PCAF sectors`() {
-        assertEquals(12, CompanySectors.ALL.size)
-        assertEquals(true, CompanySectors.ALL.containsAll(listOf("Real Estate", "Health Care", "Public", "Energy")))
+    fun `the sectors are exactly the display labels of the main PCAF sectors`() {
+        assertEquals(
+            listOf(
+                "Communication Services",
+                "Consumer Discretionary",
+                "Consumer Staples",
+                "Energy",
+                "Financials",
+                "Health Care",
+                "Industrials",
+                "Information Technology",
+                "Materials",
+                "Public",
+                "Real Estate",
+                "Utilities",
+            ),
+            CompanySectors.ALL,
+        )
     }
 
     @Test
