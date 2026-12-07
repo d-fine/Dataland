@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 class AzureOpenAiCompanyInformationEnrichmentProviderTest {
     private companion object {
         const val DEPLOYMENT = "test-deployment"
-        const val SYSTEM_PROMPT = "Pick one of: {sectors}."
+        const val SYSTEM_PROMPT = "Determine the values."
         const val HTTP_OK = 200
         const val HTTP_SERVER_ERROR = 500
         val COMPANY = EnrichmentCompany(companyId = "company-id", companyName = "Some Company", countryCode = "DE")
@@ -113,11 +113,7 @@ class AzureOpenAiCompanyInformationEnrichmentProviderTest {
 
         val request = requests.single()
         assertEquals(DEPLOYMENT, request["model"].textValue())
-        assertEquals(
-            "Pick one of: Communication Services, Consumer Discretionary, Consumer Staples, Energy, Financials, " +
-                "Health Care, Industrials, Information Technology, Materials, Public, Real Estate, Utilities.",
-            request["instructions"].textValue(),
-        )
+        assertEquals(SYSTEM_PROMPT, request["instructions"].textValue())
         assertEquals("web_search", request["tools"].single()["type"].textValue())
         val format = request["text"]["format"]
         assertEquals("json_schema", format["type"].textValue())

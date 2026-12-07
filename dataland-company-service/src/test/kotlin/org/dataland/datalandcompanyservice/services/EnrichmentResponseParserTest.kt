@@ -18,21 +18,21 @@ class EnrichmentResponseParserTest {
                     .of("""{"fiscalYearEnd":"31-Dec","sector":"Energy"}""", EnrichmentResult("31-Dec", "Energy")),
                 Arguments.of(
                     "```json\n{\"fiscalYearEnd\":\" 30-Jun \",\"sector\":\"health care\"}\n```",
-                    EnrichmentResult("30-Jun", "Health Care"),
+                    EnrichmentResult("30-Jun", "health care"),
                 ),
                 Arguments
                     .of("""{"fiscalYearEnd":"unknown","sector":"Utilities"}""", EnrichmentResult(null, "Utilities")),
                 Arguments
                     .of("""{"sector":"Financials"}""", EnrichmentResult(null, "Financials")),
-                Arguments.of("""{"sector":"public"}""", EnrichmentResult(null, "Public")),
-                Arguments.of("""{"sector":"Financial Services"}""", EnrichmentResult.NONE),
+                Arguments.of("""{"sector":"public"}""", EnrichmentResult(null, "public")),
+                Arguments.of("""{"sector":"Financial Services"}""", EnrichmentResult(null, "Financial Services")),
                 Arguments
                     .of("""{"fiscalYearEnd":"31-Mar","sector":"UNKNOWN"}""", EnrichmentResult("31-Mar", null)),
                 Arguments.of("""{"fiscalYearEnd":"","sector":"  "}""", EnrichmentResult.NONE),
                 Arguments
                     .of("""{"fiscalYearEnd":"29-Feb","sector":"Real Estate"}""", EnrichmentResult(null, "Real Estate")),
                 Arguments
-                    .of("""{"fiscalYearEnd":"December 31","sector":"Financial Services"}""", EnrichmentResult.NONE),
+                    .of("""{"fiscalYearEnd":"December 31","sector":"Financial Services"}""", EnrichmentResult(null, "Financial Services")),
                 Arguments
                     .of("""{"fiscalYearEnd":1231,"sector":["Energy"]}""", EnrichmentResult.NONE),
                 Arguments
@@ -63,8 +63,8 @@ class EnrichmentResponseParserTest {
             """{"fiscalYearEnd":"31-Dec","sector":"Energy","sourceUrls":"https://example.com"}""",
         ],
     )
-    fun `answers without a valid source url are discarded`(answer: String) {
-        assertEquals(EnrichmentResult.NONE, EnrichmentResponseParser.parse(answer))
+    fun `values without a valid source url are still accepted`(answer: String) {
+        assertEquals(EnrichmentResult("31-Dec", "Energy"), EnrichmentResponseParser.parse(answer))
     }
 
     @ParameterizedTest

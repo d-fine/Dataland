@@ -11,7 +11,6 @@ import org.dataland.datalandbackendutils.utils.JsonUtils.defaultObjectMapper
 import org.dataland.datalandcompanyservice.configurations.AzureOpenAiClientConfiguration
 import org.dataland.datalandcompanyservice.model.EnrichmentCompany
 import org.dataland.datalandcompanyservice.model.EnrichmentResult
-import org.dataland.datalandcompanyservice.utils.CompanySectors
 import org.dataland.datalandcompanyservice.utils.WebSearchToolUtils
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Qualifier
@@ -25,7 +24,7 @@ import kotlin.jvm.optionals.getOrNull
 /**
  * Enrichment provider that asks an LLM deployed in Azure OpenAI (Responses API) for the fiscal year end and sector
  * in a single request. The LLM must back its answer with the hosted web search tool (executed by Azure) and cite
- * source URLs; values without a source are discarded. If web search is disabled or the call fails, the result is
+ * source URLs, which are kept for traceability. If web search is disabled or the call fails, the result is
  * [EnrichmentResult.NONE], so that the company is handed over to a human.
  */
 @Service
@@ -37,9 +36,6 @@ class AzureOpenAiCompanyInformationEnrichmentProvider(
     @Value("classpath:prompts/company-information-enrichment.st") systemPrompt: Resource,
 ) : CompanyInformationEnrichmentProvider {
     companion object {
-        /** Placeholder in the prompt that is replaced by the allowed sectors. */
-        const val SECTORS_PLACEHOLDER = "{sectors}"
-
         /** Name of the JSON schema of the structured answer. */
         const val RESULT_SCHEMA_NAME = "company_information_enrichment_result"
     }
@@ -49,7 +45,6 @@ class AzureOpenAiCompanyInformationEnrichmentProvider(
         systemPrompt
             .getContentAsString(StandardCharsets.UTF_8)
             .trim()
-            .replace(SECTORS_PLACEHOLDER, CompanySectors.ALL.joinToString(", "))
 
     @Suppress("TooGenericExceptionCaught") // any failure of the LLM call means that nothing could be determined
     override fun enrich(company: EnrichmentCompany): EnrichmentResult {
