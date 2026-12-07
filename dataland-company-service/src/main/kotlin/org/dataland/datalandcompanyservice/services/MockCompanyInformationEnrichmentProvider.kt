@@ -10,8 +10,10 @@ import org.springframework.stereotype.Service
 /**
  * Mocked enrichment provider that returns the same configured values for every company. A blank configured value
  * is returned as missing, so that all enrichment outcomes can be reproduced without calling an LLM.
- * Note: the RabbitMQ listener is only active for the "azure" provider, so with "mock" this provider only satisfies
- * the dependency of [CompanyInformationEnrichmentService] and is not invoked by incoming events.
+ * Note: by default the RabbitMQ listener is only active for the "azure" provider, so with "mock" this provider only
+ * satisfies the dependency of [CompanyInformationEnrichmentService]. This is intended for CI and e2e, where the mock
+ * values would otherwise overwrite test companies. Set dataland.company-service.enrichment-listener.enabled=true to
+ * run the full flow (event, enrichment, patch, human log) with these mocked values, e.g. in a dev or e2e profile.
  */
 @Service
 @ConditionalOnProperty(name = ["dataland.company-service.provider"], havingValue = "mock")

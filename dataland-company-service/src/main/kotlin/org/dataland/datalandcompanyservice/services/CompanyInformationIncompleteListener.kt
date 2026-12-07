@@ -1,5 +1,6 @@
 package org.dataland.datalandcompanyservice.services
 
+import org.dataland.datalandcompanyservice.configurations.EnrichmentListenerCondition
 import org.dataland.datalandmessagequeueutils.constants.ExchangeName
 import org.dataland.datalandmessagequeueutils.constants.MessageHeaderKey
 import org.dataland.datalandmessagequeueutils.constants.MessageType
@@ -14,18 +15,19 @@ import org.springframework.amqp.rabbit.annotation.Exchange
 import org.springframework.amqp.rabbit.annotation.Queue
 import org.springframework.amqp.rabbit.annotation.QueueBinding
 import org.springframework.amqp.rabbit.annotation.RabbitListener
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
+import org.springframework.context.annotation.Conditional
 import org.springframework.messaging.handler.annotation.Header
 import org.springframework.messaging.handler.annotation.Payload
 import org.springframework.stereotype.Service
 
 /**
  * Listens for companies with missing fiscal year end or sector published by the user service and enriches them.
- * Rejected messages are moved to the dead letter queue. Only active for the "azure" provider, so that with the mock
- * provider (CI, e2e) no queue is declared and no company data is changed.
+ * Rejected messages are moved to the dead letter queue. Activated via [EnrichmentListenerCondition]: by default only
+ * for the "azure" provider, so that with the mock provider (CI, e2e) no queue is declared and no company data is
+ * changed; dataland.company-service.enrichment-listener.enabled=true also activates it for the mock provider.
  */
 @Service
-@ConditionalOnProperty(name = ["dataland.company-service.provider"], havingValue = "azure")
+@Conditional(EnrichmentListenerCondition::class)
 class CompanyInformationIncompleteListener(
     private val companyInformationEnrichmentService: CompanyInformationEnrichmentService,
 ) {
