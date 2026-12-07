@@ -9,6 +9,7 @@ import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalanduserservice.entity.IncompleteCompanyInformationEntity
 import org.dataland.datalanduserservice.repository.IncompleteCompanyInformationRepository
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -132,5 +133,15 @@ class IncompleteCompanyInformationServiceTest {
         whenever(companyDataControllerApi.getCompanyById("c3")).thenThrow(java.io.IOException("network"))
         assertEquals(setOf("c1", "c2", "c3"), service.getIncompleteCompanyIds())
         verify(repository, never()).deleteById(any())
+    }
+
+    @Test
+    fun `getting the log is not transactional, so no connection is held during the backend calls`() {
+        val method = IncompleteCompanyInformationService::class.java.getMethod("getIncompleteCompanyIds")
+        assertNull(method.getAnnotation(org.springframework.transaction.annotation.Transactional::class.java))
+        assertNull(
+            IncompleteCompanyInformationService::class.java
+                .getAnnotation(org.springframework.transaction.annotation.Transactional::class.java),
+        )
     }
 }

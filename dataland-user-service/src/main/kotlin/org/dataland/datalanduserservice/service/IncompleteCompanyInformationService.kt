@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 import java.io.IOException
 
 /**
@@ -63,8 +62,9 @@ class IncompleteCompanyInformationService
         /**
          * Returns the IDs of all logged companies that are still incomplete. Entries of companies that are now complete
          * or no longer exist are removed from the log. Entries are kept if the backend cannot be reached reliably.
+         * Deliberately not transactional: findAll and each deleteById run in their own short transaction, so that no
+         * database connection is held during the sequential backend calls.
          */
-        @Transactional
         fun getIncompleteCompanyIds(): Set<String> {
             val remainingCompanyIds = mutableSetOf<String>()
             incompleteCompanyInformationRepository.findAll().forEach { entry ->
