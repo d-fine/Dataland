@@ -1,6 +1,8 @@
 package org.dataland.datalandcompanyservice.services
 
 import org.dataland.datalandbackendutils.utils.JsonUtils.defaultObjectMapper
+import org.dataland.datalandcompanyservice.model.EnrichmentCompany
+import org.dataland.datalandcompanyservice.model.EnrichmentResult
 import org.dataland.datalandmessagequeueutils.constants.MessageType
 import org.dataland.datalandmessagequeueutils.exceptions.MessageQueueRejectException
 import org.dataland.datalandmessagequeueutils.messages.data.CompanyInformationIncompletePayload
@@ -8,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -74,5 +77,37 @@ class CompanyInformationIncompleteListenerTest {
                 correlationId,
             )
         }
+    }
+
+    @Test
+    fun `a failed patch whose human log registration failed too is dead-lettered`() {
+        val datalandCompanyService = mock<DatalandCompanyService>()
+        val incompleteCompanyLogService = mock<IncompleteCompanyLogService>()
+        val realListener =
+            CompanyInformationIncompleteListener(
+                CompanyInformationEnrichmentService(
+                    datalandCompanyService,
+                    { EnrichmentResult(null, "Energy") },
+                    incompleteCompanyLogService,
+                ),
+            )
+        doReturn(EnrichmentCompany(companyId, "Some Company"))
+            .whenever(datalandCompanyService)
+            .getCompanyForEnrichment(companyId)
+        doThrow(IllegalStateException("backend down"))
+            .whenever(datalandCompanyService)
+            .patchFiscalYearEndAndSector(companyId, null, "Energy")
+        doThrow(IllegalStateException("user service down"))
+            .whenever(incompleteCompanyLogService)
+            .registerIncompleteCompany(companyId, correlationId)
+
+        assertThrows<MessageQueueRejectException> {
+            realListener.processCompanyInformationIncompleteMessage(
+                payload(companyId),
+                MessageType.COMPANY_INFORMATION_INCOMPLETE,
+                correlationId,
+            )
+        }
+        verify(incompleteCompanyLogService).registerIncompleteCompany(companyId, correlationId)
     }
 }

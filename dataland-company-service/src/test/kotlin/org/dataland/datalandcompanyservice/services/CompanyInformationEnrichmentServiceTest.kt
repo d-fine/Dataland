@@ -1,9 +1,14 @@
 package org.dataland.datalandcompanyservice.services
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalandcompanyservice.model.EnrichmentCompany
 import org.dataland.datalandcompanyservice.model.EnrichmentResult
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -16,6 +21,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.reset
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.slf4j.LoggerFactory
 import java.util.UUID
 
 class CompanyInformationEnrichmentServiceTest {
@@ -168,7 +174,44 @@ class CompanyInformationEnrichmentServiceTest {
             .whenever(incompleteCompanyLogService)
             .registerIncompleteCompany(companyId, correlationId)
 
+        val appender = attachLogAppender()
+
         val thrown = assertThrows<IllegalStateException> { service.process(companyId, correlationId) }
         assertEquals("backend down", thrown.message)
+
+        val operatorErrors =
+            appender.list.filter {
+                it.level == Level.ERROR &&
+                    it.formattedMessage.startsWith(CompanyInformationEnrichmentService.MANUAL_ACTION_REQUIRED)
+            }
+        assertEquals(1, operatorErrors.size)
+        assertTrue(operatorErrors.single().formattedMessage.contains(companyId))
+        assertTrue(operatorErrors.single().formattedMessage.contains(correlationId))
+    }
+
+    @Test
+    fun `no manual action error is logged if the company could be logged for a human`() {
+        givenCompany()
+        givenResult(EnrichmentResult(null, "Energy"))
+        doThrow(IllegalStateException("backend down"))
+            .whenever(datalandCompanyService)
+            .patchFiscalYearEndAndSector(companyId, null, "Energy")
+        val appender = attachLogAppender()
+
+        assertThrows<IllegalStateException> { service.process(companyId, correlationId) }
+
+        assertTrue(
+            appender.list.none {
+                it.formattedMessage.startsWith(CompanyInformationEnrichmentService.MANUAL_ACTION_REQUIRED)
+            },
+        )
+    }
+
+    private fun attachLogAppender(): ListAppender<ILoggingEvent> {
+        val logger = LoggerFactory.getLogger(CompanyInformationEnrichmentService::class.java) as Logger
+        return ListAppender<ILoggingEvent>().also {
+            it.start()
+            logger.addAppender(it)
+        }
     }
 }

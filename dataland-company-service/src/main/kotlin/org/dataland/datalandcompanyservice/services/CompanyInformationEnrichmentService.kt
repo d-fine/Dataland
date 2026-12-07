@@ -11,7 +11,8 @@ import org.springframework.stereotype.Service
  * - some missing fields determined: they are patched and the company is logged for a human
  * - no missing field determined: nothing is patched and the company is logged for a human
  * Existing values are never overwritten.
- * If fetching or patching the company fails, the company is logged for a human (best effort) and the error is rethrown.
+ * If fetching or patching the company fails, the company is logged for a human (with retries) and the error is rethrown.
+ * If logging fails too, a single error starting with [MANUAL_ACTION_REQUIRED] is logged for operators.
  */
 @Suppress("TooGenericExceptionCaught")
 @Service
@@ -20,6 +21,11 @@ class CompanyInformationEnrichmentService(
     private val enrichmentProvider: CompanyInformationEnrichmentProvider,
     private val incompleteCompanyLogService: IncompleteCompanyLogService,
 ) {
+    companion object {
+        /** Prefix of the error that operators search for when a company is neither enriched nor in the human log. */
+        const val MANUAL_ACTION_REQUIRED = "MANUAL ACTION REQUIRED"
+    }
+
     private val logger = LoggerFactory.getLogger(javaClass)
 
     /**
@@ -97,7 +103,9 @@ class CompanyInformationEnrichmentService(
             incompleteCompanyLogService.registerIncompleteCompany(companyId, correlationId)
         } catch (exception: Exception) {
             logger.error(
-                "Could not register company '$companyId' in the human log. Correlation ID: '$correlationId'.",
+                "$MANUAL_ACTION_REQUIRED: company '$companyId' is neither enriched nor in the human log. Add it to " +
+                    "the human log manually (POST /users/subscribed-companies/incomplete-information/$companyId). " +
+                    "Correlation ID: '$correlationId'.",
                 exception,
             )
         }

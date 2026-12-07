@@ -69,8 +69,9 @@ class CompanyInformationIncompleteListener(
                 companyInformationEnrichmentService.process(companyId, correlationId)
             } catch (exception: Exception) {
                 logger.error(
-                    "Enrichment of company '$companyId' failed. The message will be dead-lettered and can be " +
-                        "replayed. Correlation ID: '$correlationId'.",
+                    "Enrichment of company '$companyId' failed. The message is moved to the dead letter queue and is " +
+                        "not replayed automatically (see the DLQ check in the manual maintenance checklist). " +
+                        "Correlation ID: '$correlationId'.",
                     exception,
                 )
                 throw exception
