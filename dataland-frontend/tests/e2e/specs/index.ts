@@ -29,11 +29,11 @@ const isDevelopmentCd = executionEnvironment === 'developmentCd';
 const isPreviewCd = executionEnvironment === 'previewCd';
 
 /**
- * The development and preview CD do not use groups 1 - 6. They use dedicated groups that are run one after another:
- * 201 - Smoke tests: fast, no prepopulated data needed, and everything that needs the admin tunnel. A failure should
- *       stop the pipeline early.
+ * The development and preview CD do not use groups 1 - 6. They use dedicated groups:
+ * 201 - Smoke tests: fast, no prepopulated data needed, and everything that needs the admin tunnel.
  * 202 - Read-only user journeys: slower specs that exercise user flows. Run in the development and preview CD.
  *       Only the development CD prepopulates data.
+ * The groups are run in parallel (see CD.yaml), so they must not depend on each other.
  * Specs are listed individually, so new specs are not run in a CD unless they are added here.
  */
 const cdSmokeGroup = 201;
@@ -74,7 +74,9 @@ function requirePreviewCdSpecificSmokeSpecs(): void {}
  * Read-only journey specs run by every CD. They do not need prepopulated data (their describeIf blocks skip what does).
  */
 function requireBaselineJourneySpecs(): void {
-  require('./user-api-key');
+  // Only the spec that talks to the api-key-manager. The other specs of user-api-key only test the frontend with
+  // mocked responses or menu navigation, which the CI already covers.
+  require('./user-api-key/GenerateApiKey');
   require('./user-authentication/LandingPageRedirect');
   require('./search-company-framework-data/SearchCompaniesForFrameworkDataDropdownFilter');
 }
@@ -84,6 +86,14 @@ function requireBaselineJourneySpecs(): void {
  */
 function requireDevelopmentCdJourneySpecs(): void {
   require('./search-company-framework-data/SearchCompaniesForFrameworkData');
+}
+
+/**
+ * Journey specs that only the preview CD runs. They must not rely on prepopulated data.
+ */
+function requirePreviewCdJourneySpecs(): void {
+  // Does one real proxy search against Azure OpenAI to verify that the company service is connected to it.
+  require('./proxy-finder');
 }
 
 if (isDevelopmentCd || isPreviewCd) {
@@ -105,6 +115,8 @@ if (isDevelopmentCd || isPreviewCd) {
     requireBaselineJourneySpecs();
     if (isDevelopmentCd) {
       requireDevelopmentCdJourneySpecs();
+    } else {
+      requirePreviewCdJourneySpecs();
     }
   }
 } else {

@@ -106,6 +106,9 @@ jobs:
       - rebuild-docker-images
     env:
       ENVIRONMENT: ${{ github.event.inputs.whichEnvironment }}
+    outputs:
+      # The calling jobs below cannot read environment scoped variables themselves, so they get it from here.
+      executionEnvironment: ${{ vars.CYPRESS_EXECUTION_ENVIRONMENT }}
     steps:
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6
       - uses: ./.github/workflows/logObjects
@@ -219,32 +222,30 @@ jobs:
         run: ./deployment/verifyServicesHealthRemote.sh
         env:
           TARGETSERVER_URL: ${{ vars.TARGETSERVER_URL }}
-  select-e2e-tests:
-    runs-on: ubuntu-latest
-    environment: ${{ github.event.inputs.whichEnvironment }}
-    needs:
-      - deploy-to-server-with-latest-built-images
-    outputs:
-      executionEnvironment: ${{ steps.read.outputs.executionEnvironment }}
-    steps:
-      - id: read
-        run: echo "executionEnvironment=${{ vars.CYPRESS_EXECUTION_ENVIRONMENT }}" >> "$GITHUB_OUTPUT"
+      - name: Verify that the Azure OpenAI deployment is reachable (development servers)
+        if: vars.CYPRESS_EXECUTION_ENVIRONMENT == 'developmentCd'
+        run: ./deployment/verifyAzureOpenAiConnection.sh
+        env:
+          AZURE_OPENAI_ENDPOINT: ${{ vars.AZURE_OPENAI_ENDPOINT }}
+          AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
+          AZURE_OPENAI_DEPLOYMENT_NAME: ${{ vars.AZURE_OPENAI_DEPLOYMENT_NAME }}
   cd-smoke-tests:
     needs:
-      - select-e2e-tests
+      - deploy-to-server-with-latest-built-images
       - upload-dataland-frontend-client
-    if: needs.select-e2e-tests.outputs.executionEnvironment == 'developmentCd' || needs.select-e2e-tests.outputs.executionEnvironment == 'previewCd'
+    if: needs.deploy-to-server-with-latest-built-images.outputs.executionEnvironment == 'developmentCd' || needs.deploy-to-server-with-latest-built-images.outputs.executionEnvironment == 'previewCd'
     uses: ./.github/workflows/CypressCdTests.yaml
     secrets: inherit
     with:
       testGroup: '201'
       whichEnvironment: ${{ github.event.inputs.whichEnvironment }}
       resetStackAndRepopulate: ${{ github.event.inputs.resetStackAndRepopulate == 'true' }}
+  # Runs in parallel to cd-smoke-tests. The two groups use different users and data, so they do not depend on each other.
   cd-journey-tests:
     needs:
-      - select-e2e-tests
-      - cd-smoke-tests
-    if: needs.select-e2e-tests.outputs.executionEnvironment == 'developmentCd' || needs.select-e2e-tests.outputs.executionEnvironment == 'previewCd'
+      - deploy-to-server-with-latest-built-images
+      - upload-dataland-frontend-client
+    if: needs.deploy-to-server-with-latest-built-images.outputs.executionEnvironment == 'developmentCd' || needs.deploy-to-server-with-latest-built-images.outputs.executionEnvironment == 'previewCd'
     uses: ./.github/workflows/CypressCdTests.yaml
     secrets: inherit
     with:
