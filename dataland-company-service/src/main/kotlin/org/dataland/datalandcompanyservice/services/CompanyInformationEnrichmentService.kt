@@ -71,7 +71,7 @@ class CompanyInformationEnrichmentService(
         }
         val context =
             "company '${company.companyId}' (patched fiscalYearEnd=$fiscalYearEnd, sector=$sector, " +
-                "still missing=$stillMissing). Correlation ID: '$correlationId'."
+                "still missing=$stillMissing, sources=${result.sourceUrls}). Correlation ID: '$correlationId'."
         when {
             stillMissing.isEmpty() -> {
                 logger.info("Enrichment completed for $context")

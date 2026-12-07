@@ -48,6 +48,7 @@ class AzureOpenAiCompanyInformationEnrichmentProviderTest {
             AzureOpenAiCompanyInformationEnrichmentProvider(
                 openAiClient = openAiClient,
                 deploymentName = DEPLOYMENT,
+                webSearchToolType = "web_search",
                 systemPrompt = ByteArrayResource(SYSTEM_PROMPT.toByteArray()),
             )
     }
@@ -105,10 +106,10 @@ class AzureOpenAiCompanyInformationEnrichmentProviderTest {
             )
 
     @Test
-    fun `a valid answer is parsed and the request contains prompt and company but no tools`() {
-        responses.add(answer("""{"fiscalYearEnd":"31-Mar","sector":"Utilities"}"""))
+    fun `a valid answer is parsed and the request contains prompt, company and the web search tool`() {
+        responses.add(answer("""{"fiscalYearEnd":"31-Mar","sector":"Utilities","sourceUrls":["https://a.com"]}"""))
 
-        assertEquals(EnrichmentResult("31-Mar", "Utilities"), provider.enrich(COMPANY))
+        assertEquals(EnrichmentResult("31-Mar", "Utilities", listOf("https://a.com")), provider.enrich(COMPANY))
 
         val request = requests.single()
         assertEquals(DEPLOYMENT, request["model"].textValue())
@@ -117,22 +118,40 @@ class AzureOpenAiCompanyInformationEnrichmentProviderTest {
                 "Health Care, Industrials, Information Technology, Materials, Public, Real Estate, Utilities.",
             request["instructions"].textValue(),
         )
-        assertTrue(request["tools"] == null || request["tools"].isEmpty)
+        assertEquals("web_search", request["tools"].single()["type"].textValue())
+        val format = request["text"]["format"]
+        assertEquals("json_schema", format["type"].textValue())
+        assertEquals(listOf("fiscalYearEnd", "sector", "sourceUrls"), format["schema"]["required"].map { it.textValue() })
         val input = defaultObjectMapper.readTree(request["input"].textValue())
         assertEquals("Some Company", input["companyName"].textValue())
         assertEquals("DE", input["countryCode"].textValue())
     }
 
     @Test
-    fun `a partly valid answer only returns the valid value`() {
-        responses.add(answer("""{"fiscalYearEnd":"unknown","sector":"Energy"}"""))
+    fun `without web search nothing is determined and Azure is not called`() {
+        val noSearchProvider =
+            AzureOpenAiCompanyInformationEnrichmentProvider(
+                openAiClient = openAiClient,
+                deploymentName = DEPLOYMENT,
+                webSearchToolType = "none",
+                systemPrompt = ByteArrayResource(SYSTEM_PROMPT.toByteArray()),
+            )
 
-        assertEquals(EnrichmentResult(null, "Energy"), provider.enrich(COMPANY))
+        assertEquals(EnrichmentResult.NONE, noSearchProvider.enrich(COMPANY))
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun `a partly valid answer only returns the valid value`() {
+        responses.add(answer("""{"fiscalYearEnd":"unknown","sector":"Energy","sourceUrls":["https://a.com"]}"""))
+
+        assertEquals(EnrichmentResult(null, "Energy", listOf("https://a.com")), provider.enrich(COMPANY))
     }
 
     @Test
     fun `an incomplete response results in nothing being determined`() {
-        responses.add(answer("""{"fiscalYearEnd":"31-Dec","sector":"Energy"}""", status = "incomplete"))
+        responses
+            .add(answer("""{"fiscalYearEnd":"31-Dec","sector":"Energy","sourceUrls":["https://a.com"]}""", status = "incomplete"))
 
         assertEquals(EnrichmentResult.NONE, provider.enrich(COMPANY))
     }

@@ -14,24 +14,34 @@ class EnrichmentResponseParserTest {
         @JvmStatic
         fun answers(): Stream<Arguments> =
             Stream.of(
-                Arguments.of("""{"fiscalYearEnd":"31-Dec","sector":"Energy"}""", EnrichmentResult("31-Dec", "Energy")),
+                Arguments
+                    .of("""{"fiscalYearEnd":"31-Dec","sector":"Energy"}""", EnrichmentResult("31-Dec", "Energy")),
                 Arguments.of(
                     "```json\n{\"fiscalYearEnd\":\" 30-Jun \",\"sector\":\"health care\"}\n```",
                     EnrichmentResult("30-Jun", "Health Care"),
                 ),
-                Arguments.of("""{"fiscalYearEnd":"unknown","sector":"Utilities"}""", EnrichmentResult(null, "Utilities")),
-                Arguments.of("""{"sector":"Financials"}""", EnrichmentResult(null, "Financials")),
+                Arguments
+                    .of("""{"fiscalYearEnd":"unknown","sector":"Utilities"}""", EnrichmentResult(null, "Utilities")),
+                Arguments
+                    .of("""{"sector":"Financials"}""", EnrichmentResult(null, "Financials")),
                 Arguments.of("""{"sector":"public"}""", EnrichmentResult(null, "Public")),
                 Arguments.of("""{"sector":"Financial Services"}""", EnrichmentResult.NONE),
-                Arguments.of("""{"fiscalYearEnd":"31-Mar","sector":"UNKNOWN"}""", EnrichmentResult("31-Mar", null)),
+                Arguments
+                    .of("""{"fiscalYearEnd":"31-Mar","sector":"UNKNOWN"}""", EnrichmentResult("31-Mar", null)),
                 Arguments.of("""{"fiscalYearEnd":"","sector":"  "}""", EnrichmentResult.NONE),
-                Arguments.of("""{"fiscalYearEnd":"29-Feb","sector":"Real Estate"}""", EnrichmentResult(null, "Real Estate")),
-                Arguments.of("""{"fiscalYearEnd":"December 31","sector":"Financial Services"}""", EnrichmentResult.NONE),
-                Arguments.of("""{"fiscalYearEnd":1231,"sector":["Energy"]}""", EnrichmentResult.NONE),
-                Arguments.of("""{"fiscalYearEnd":null,"sector":"Materials"}""", EnrichmentResult(null, "Materials")),
+                Arguments
+                    .of("""{"fiscalYearEnd":"29-Feb","sector":"Real Estate"}""", EnrichmentResult(null, "Real Estate")),
+                Arguments
+                    .of("""{"fiscalYearEnd":"December 31","sector":"Financial Services"}""", EnrichmentResult.NONE),
+                Arguments
+                    .of("""{"fiscalYearEnd":1231,"sector":["Energy"]}""", EnrichmentResult.NONE),
+                Arguments
+                    .of("""{"fiscalYearEnd":null,"sector":"Materials"}""", EnrichmentResult(null, "Materials")),
                 Arguments.of("""{"sector":"Materials"}""", EnrichmentResult(null, "Materials")),
             )
     }
+
+    private fun withSource(answer: String): String = answer.replace(Regex("\\}(?=\\s*(```)?$)"), ",\"sourceUrls\":[\"https://a.com\"]}")
 
     @ParameterizedTest
     @MethodSource("answers")
@@ -39,7 +49,22 @@ class EnrichmentResponseParserTest {
         answer: String,
         expected: EnrichmentResult,
     ) {
-        assertEquals(expected, EnrichmentResponseParser.parse(answer))
+        val actual = EnrichmentResponseParser.parse(withSource(answer))
+        assertEquals(expected, actual.copy(sourceUrls = emptyList()))
+        if (actual != EnrichmentResult.NONE) assertEquals(listOf("https://a.com"), actual.sourceUrls)
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            """{"fiscalYearEnd":"31-Dec","sector":"Energy"}""",
+            """{"fiscalYearEnd":"31-Dec","sector":"Energy","sourceUrls":[]}""",
+            """{"fiscalYearEnd":"31-Dec","sector":"Energy","sourceUrls":["not a url","ftp://example.com"]}""",
+            """{"fiscalYearEnd":"31-Dec","sector":"Energy","sourceUrls":"https://example.com"}""",
+        ],
+    )
+    fun `answers without a valid source url are discarded`(answer: String) {
+        assertEquals(EnrichmentResult.NONE, EnrichmentResponseParser.parse(answer))
     }
 
     @ParameterizedTest
