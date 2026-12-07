@@ -130,6 +130,8 @@ class DatalandCompanyService(
      * all other fields of the company remain untouched. Does nothing if both values are null.
      * Requires ROLE_ADMIN for the company-service account: the backend (CompanyRoleChecker.canUserPatchFieldsForCompany)
      * only lets admins patch fiscalYearEnd and sector; owners and uploaders may only patch website and contact details.
+     * Trade-off: ROLE_ADMIN also grants the company-service all other admin endpoints. Narrowing the checker rule to
+     * this account and these two fields is a possible follow-up.
      * @param companyId the Dataland company ID
      * @param fiscalYearEnd the fiscal year end in the format dd-MMM or null if it should not be patched
      * @param sector the sector or null if it should not be patched
