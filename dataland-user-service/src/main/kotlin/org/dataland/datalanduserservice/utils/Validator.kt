@@ -142,11 +142,27 @@ class Validator
             if (proxyCompanyReplacement.decision == ProxyCompanyReplacementDecision.REJECTED) {
                 // A rejected proxy is never added to the portfolio, so it only has to be an existing company.
                 isCompanyIdValid(proxyCompanyReplacement.proxyCompanyId, correlationId)
-            } else if (proxyCompanyReplacement.proxyCompanyId !in validCompanyIds) {
+            } else {
+                validateProxyCompanyIsInPortfolio(proxyCompanyReplacement.proxyCompanyId, validCompanyIds, correlationId)
+            }
+        }
+
+        /**
+         * Checks that the proxy company is contained in the portfolio's (validated) identifiers.
+         * @param proxyCompanyId the ID of the proxy company
+         * @param validCompanyIds the set of company IDs that are (or will be) contained in the portfolio
+         * @param correlationId the correlationId used for logging and error messages
+         */
+        private fun validateProxyCompanyIsInPortfolio(
+            proxyCompanyId: String,
+            validCompanyIds: Set<String>,
+            correlationId: String,
+        ) {
+            if (proxyCompanyId !in validCompanyIds) {
                 throw ResourceNotFoundApiException(
-                    summary = "Proxy company with CompanyId ${proxyCompanyReplacement.proxyCompanyId} not found in portfolio.",
+                    summary = "Proxy company with CompanyId $proxyCompanyId not found in portfolio.",
                     message =
-                        "Proxy company with CompanyId ${proxyCompanyReplacement.proxyCompanyId} is not contained " +
+                        "Proxy company with CompanyId $proxyCompanyId is not contained " +
                             "in the portfolio. CorrelationId: $correlationId",
                 )
             }
