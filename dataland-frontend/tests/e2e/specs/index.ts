@@ -61,16 +61,6 @@ function requireBaselineSmokeSpecs(): void {
 }
 
 /**
- * Smoke specs that only the development CD runs in addition to the baseline. Add development-only specs here.
- */
-function requireDevelopmentCdSpecificSmokeSpecs(): void {}
-
-/**
- * Smoke specs that only the preview CD runs in addition to the baseline. Add preview-only specs here.
- */
-function requirePreviewCdSpecificSmokeSpecs(): void {}
-
-/**
  * Read-only journey specs run by every CD. They do not need prepopulated data (their describeIf blocks skip what does).
  */
 function requireBaselineJourneySpecs(): void {
@@ -91,11 +81,6 @@ function requireDevelopmentCdJourneySpecs(): void {
 if (isDevelopmentCd || isPreviewCd) {
   if (testGroupingDisabled || cypressTestGroup === cdSmokeGroup) {
     requireBaselineSmokeSpecs();
-    if (isDevelopmentCd) {
-      requireDevelopmentCdSpecificSmokeSpecs();
-    } else {
-      requirePreviewCdSpecificSmokeSpecs();
-    }
   }
 
   if (testGroupingDisabled || cypressTestGroup === cdJourneyGroup) {
