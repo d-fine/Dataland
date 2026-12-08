@@ -146,7 +146,6 @@ services:
     <<: *uncritical-constants-env
     environment:
       <<: *rabbit-mq-user-and-pass
-      JAVA_TOOL_OPTIONS: *java-tool-options
       ACCOUNTING_SERVICE_DB_PASSWORD: ${ACCOUNTING_SERVICE_DB_PASSWORD}
       INTERNAL_BACKEND_URL: ${INTERNAL_BACKEND_URL:-http://backend:8080/api}
       PROXY_PRIMARY_URL: ${PROXY_PRIMARY_URL:-local-dev.dataland.com}
@@ -183,14 +182,11 @@ services:
     <<: *uncritical-constants-env
     environment:
       <<: *rabbit-mq-user-and-pass
-      JAVA_TOOL_OPTIONS: *java-tool-options
       INTERNAL_BACKEND_URL: ${INTERNAL_BACKEND_URL:-http://backend:8080/api}
       PROXY_PRIMARY_URL: ${PROXY_PRIMARY_URL:-local-dev.dataland.com}
       DATALAND_COMPANY_SERVICE_CLIENT_SECRET: ${DATALAND_COMPANY_SERVICE_CLIENT_SECRET}
       # "mock" unless explicitly set to "azure", so that no real LLM calls happen by accident (e.g. in CI)
       COMPANY_SERVICE_PROVIDER: ${COMPANY_SERVICE_PROVIDER:-mock}
-      # Empty = automatic (enrichment listener on for azure, off for mock); "true" runs the flow with the mock provider
-      COMPANY_SERVICE_ENRICHMENT_LISTENER_ENABLED: ${COMPANY_SERVICE_ENRICHMENT_LISTENER_ENABLED:-}
       AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
       AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
       AZURE_OPENAI_DEPLOYMENT_NAME: ${AZURE_OPENAI_DEPLOYMENT_NAME:-}
