@@ -38,6 +38,21 @@ class AzureOpenAiCompanyInformationEnrichmentProvider(
     companion object {
         /** Name of the JSON schema of the structured answer. */
         const val RESULT_SCHEMA_NAME = "company_information_enrichment_result"
+
+        /** Marker at the start of the per-call log line, to search for in the logs. */
+        const val LOG_MARKER = "LLM_ENRICHMENT_CALL"
+        private const val NANOS_PER_MILLI = 1_000_000L
+    }
+
+    /** Result of a single enrichment call. */
+    enum class Outcome {
+        SUCCESS,
+        PARTIAL,
+        NO_RESULT,
+        INCOMPLETE_STATUS,
+        REFUSED,
+        API_ERROR,
+        WEB_SEARCH_DISABLED,
     }
 
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -50,15 +65,65 @@ class AzureOpenAiCompanyInformationEnrichmentProvider(
     override fun enrich(company: EnrichmentCompany): EnrichmentResult {
         if (!WebSearchToolUtils.isEnabled(webSearchToolType)) {
             logger.warn("Web search is disabled, so company '${company.companyId}' is not enriched.")
+            logCall(company, Outcome.WEB_SEARCH_DISABLED, 0L)
             return EnrichmentResult.NONE
         }
+        val startNanos = System.nanoTime()
+
+        fun elapsedMillis() = (System.nanoTime() - startNanos) / NANOS_PER_MILLI
         return try {
             val response = openAiClient.responses().create(params(company))
-            EnrichmentResponseParser.parse(extractAnswer(response))
+            val answer = extractAnswer(response)
+            val result = EnrichmentResponseParser.parse(answer.text)
+            logCall(company, answer.failure ?: outcomeOf(result), elapsedMillis(), response, result)
+            result
         } catch (exception: RuntimeException) {
             logger.error("Enriching company '${company.companyId}' via Azure OpenAI failed.", exception)
+            logCall(company, Outcome.API_ERROR, elapsedMillis(), error = exception)
             EnrichmentResult.NONE
         }
+    }
+
+    private fun outcomeOf(result: EnrichmentResult): Outcome =
+        when {
+            result.fiscalYearEnd != null && result.sector != null -> Outcome.SUCCESS
+            result.fiscalYearEnd != null || result.sector != null -> Outcome.PARTIAL
+            else -> Outcome.NO_RESULT
+        }
+
+    /**
+     * Writes exactly one key=value line per enrichment call, so that success and failure rates can be queried in
+     * Loki, e.g. {container="company-service"} |= "LLM_ENRICHMENT_CALL" | logfmt | outcome="API_ERROR".
+     */
+    private fun logCall(
+        company: EnrichmentCompany,
+        outcome: Outcome,
+        durationMs: Long,
+        response: Response? = null,
+        result: EnrichmentResult? = null,
+        error: Exception? = null,
+    ) {
+        val usage = response?.usage()?.getOrNull()
+        val fields =
+            listOf(
+                "outcome" to outcome,
+                "companyId" to company.companyId,
+                "deployment" to deploymentName,
+                "durationMs" to durationMs,
+                "responseId" to response?.id(),
+                "responseStatus" to response?.status()?.getOrNull(),
+                "inputTokens" to usage?.inputTokens(),
+                "outputTokens" to usage?.outputTokens(),
+                "reasoningTokens" to usage?.outputTokensDetails()?.reasoningTokens(),
+                "webSearchCalls" to response?.output()?.count { it.webSearchCall().isPresent },
+                "fiscalYearEndFound" to result?.let { it.fiscalYearEnd != null },
+                "sectorFound" to result?.let { it.sector != null },
+                "sourceUrls" to result?.sourceUrls?.size,
+                "errorType" to error?.javaClass?.simpleName,
+            ).filter { it.second != null }
+                .joinToString(" ") { "${it.first}=${it.second}" }
+        val line = "$LOG_MARKER $fields"
+        if (outcome == Outcome.SUCCESS || outcome == Outcome.PARTIAL) logger.info(line) else logger.warn(line)
     }
 
     /** A single request with the hosted web search tool, which Azure executes itself. */
@@ -117,23 +182,28 @@ class AzureOpenAiCompanyInformationEnrichmentProvider(
             ),
         )
 
-    /** Returns the text answer or null if the response is incomplete, refused or empty. */
-    private fun extractAnswer(response: Response): String? {
+    /** The text answer, or the reason why there is none because the response is incomplete or refused. */
+    private class Answer(
+        val text: String?,
+        val failure: Outcome? = null,
+    )
+
+    private fun extractAnswer(response: Response): Answer {
         val status = response.status().getOrNull()
         val contents = response.output().mapNotNull { it.message().getOrNull() }.flatMap { it.content() }
         return when {
             status != null && status != ResponseStatus.COMPLETED -> {
                 logger.warn("Enrichment response ${response.id()} has status $status.")
-                null
+                Answer(null, Outcome.INCOMPLETE_STATUS)
             }
 
             contents.any { it.refusal().isPresent } -> {
                 logger.warn("The LLM refused to answer in enrichment response ${response.id()}.")
-                null
+                Answer(null, Outcome.REFUSED)
             }
 
             else -> {
-                contents.mapNotNull { it.outputText().getOrNull()?.text() }.joinToString("")
+                Answer(contents.mapNotNull { it.outputText().getOrNull()?.text() }.joinToString(""))
             }
         }
     }

@@ -1,5 +1,8 @@
 package org.dataland.datalandcompanyservice.services
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.fasterxml.jackson.databind.JsonNode
 import com.openai.client.OpenAIClient
 import com.sun.net.httpserver.HttpExchange
@@ -13,6 +16,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.slf4j.LoggerFactory
 import org.springframework.core.io.ByteArrayResource
 import java.net.InetSocketAddress
 import java.time.Duration
@@ -32,9 +36,19 @@ class AzureOpenAiCompanyInformationEnrichmentProviderTest {
     private lateinit var server: HttpServer
     private lateinit var openAiClient: OpenAIClient
     private lateinit var provider: AzureOpenAiCompanyInformationEnrichmentProvider
+    private val logAppender = ListAppender<ILoggingEvent>()
+    private val providerLogger =
+        LoggerFactory.getLogger(AzureOpenAiCompanyInformationEnrichmentProvider::class.java) as Logger
+
+    private fun callLogLines() =
+        logAppender.list
+            .map { it.formattedMessage }
+            .filter { it.startsWith(AzureOpenAiCompanyInformationEnrichmentProvider.LOG_MARKER) }
 
     @BeforeEach
     fun setup() {
+        logAppender.start()
+        providerLogger.addAppender(logAppender)
         server = HttpServer.create(InetSocketAddress("localhost", 0), 0)
         server.createContext("/") { exchange -> handle(exchange) }
         server.start()
@@ -55,6 +69,9 @@ class AzureOpenAiCompanyInformationEnrichmentProviderTest {
 
     @AfterEach
     fun tearDown() {
+        providerLogger.detachAppender(logAppender)
+        logAppender.stop()
+        logAppender.list.clear()
         openAiClient.close()
         server.stop(0)
     }
@@ -158,5 +175,64 @@ class AzureOpenAiCompanyInformationEnrichmentProviderTest {
 
         assertEquals(EnrichmentResult.NONE, provider.enrich(COMPANY))
         assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun `a successful call is logged with outcome and details`() {
+        responses.add(answer("""{"fiscalYearEnd":"31-Mar","sector":"Utilities","sourceUrls":["https://a.com"]}"""))
+        provider.enrich(COMPANY)
+
+        val line = callLogLines().single()
+        listOf("outcome=SUCCESS", "companyId=company-id", "deployment=$DEPLOYMENT", "responseId=resp_1", "sourceUrls=1")
+            .forEach { assertTrue(line.contains(it), "Missing '$it' in: $line") }
+        assertTrue(line.contains("durationMs="))
+    }
+
+    @Test
+    fun `a partial answer is logged as partial`() {
+        responses.add(answer("""{"fiscalYearEnd":"unknown","sector":"Energy","sourceUrls":[]}"""))
+        provider.enrich(COMPANY)
+
+        assertTrue(callLogLines().single().contains("outcome=PARTIAL"))
+    }
+
+    @Test
+    fun `an answer without usable values is logged as no result`() {
+        responses.add(answer("""{"fiscalYearEnd":"unknown","sector":"unknown","sourceUrls":[]}"""))
+        provider.enrich(COMPANY)
+
+        assertTrue(callLogLines().single().contains("outcome=NO_RESULT"))
+    }
+
+    @Test
+    fun `an incomplete response is logged as incomplete status`() {
+        responses.add(answer("{}", status = "incomplete"))
+        provider.enrich(COMPANY)
+
+        assertTrue(callLogLines().single().contains("outcome=INCOMPLETE_STATUS"))
+    }
+
+    @Test
+    fun `an Azure error is logged as api error`() {
+        responses.add(HTTP_SERVER_ERROR to """{"error":{"message":"boom","type":"server_error"}}""")
+        provider.enrich(COMPANY)
+
+        val line = callLogLines().single()
+        assertTrue(line.contains("outcome=API_ERROR"))
+        assertTrue(line.contains("errorType="))
+    }
+
+    @Test
+    fun `disabled web search is logged`() {
+        val noSearchProvider =
+            AzureOpenAiCompanyInformationEnrichmentProvider(
+                openAiClient = openAiClient,
+                deploymentName = DEPLOYMENT,
+                webSearchToolType = "none",
+                systemPrompt = ByteArrayResource(SYSTEM_PROMPT.toByteArray()),
+            )
+        noSearchProvider.enrich(COMPANY)
+
+        assertTrue(callLogLines().single().contains("outcome=WEB_SEARCH_DISABLED"))
     }
 }
