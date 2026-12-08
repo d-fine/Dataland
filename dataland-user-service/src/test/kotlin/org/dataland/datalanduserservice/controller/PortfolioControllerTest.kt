@@ -157,6 +157,32 @@ class PortfolioControllerTest : AbstractPortfolioControllerTest() {
     }
 
     @Test
+    fun `regular users cannot replace a portfolio they do not own with proxy decisions`() {
+        setMockSecurityContext(dummyUserAuthentication)
+
+        whenever(portfolioRightsUtilsComponent.isUserPortfolioOwner(portfolioId)).thenReturn(false)
+        whenever(
+            portfolioRightsUtilsComponent.mayNonAdminUserManipulatePortfolioMonitoring(any(), eq(false)),
+        ).thenReturn(true)
+        doNothing().whenever(companyDataController).isCompanyIdValid(any())
+
+        performReplacePortfolioAndExpect(proxyDecisionRequestBody, MockMvcResultMatchers.status().isForbidden)
+    }
+
+    @Test
+    fun `regular users can replace their own portfolio with proxy decisions`() {
+        setMockSecurityContext(dummyUserAuthentication)
+
+        whenever(portfolioRightsUtilsComponent.isUserPortfolioOwner(portfolioId)).thenReturn(true)
+        whenever(
+            portfolioRightsUtilsComponent.mayNonAdminUserManipulatePortfolioMonitoring(any(), eq(false)),
+        ).thenReturn(true)
+        doNothing().whenever(companyDataController).isCompanyIdValid(any())
+
+        performReplacePortfolioAndExpect(proxyDecisionRequestBody, MockMvcResultMatchers.status().isOk)
+    }
+
+    @Test
     fun `regular users cannot replace their own portfolio with monitored flag if not allowed`() {
         setMockSecurityContext(dummyUserAuthentication)
 

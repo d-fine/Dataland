@@ -7,6 +7,7 @@ import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalanduserservice.exceptions.PortfolioNotFoundApiException
 import org.dataland.datalanduserservice.model.PortfolioUpload
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacementUpload
+import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.datalanduserservice.service.PortfolioService
 import org.dataland.keycloakAdapter.auth.DatalandAuthentication
 import org.dataland.keycloakAdapter.auth.DatalandRealmRole
@@ -119,7 +120,8 @@ class Validator
         /**
          * Validates a single proxy company replacement entry.
          * Checks that the proxy company does not proxy itself and that it is contained in the portfolio's
-         * (validated) identifiers.
+         * (validated) identifiers. For REJECTED replacements the portfolio is unchanged, so the proxy company only
+         * has to be a valid company.
          * @param proxyCompanyReplacement the proxy company replacement to validate
          * @param validCompanyIds the set of company IDs that are (or will be) contained in the portfolio
          * @param correlationId the correlationId used for logging and error messages
@@ -137,7 +139,10 @@ class Validator
                             "CorrelationId: $correlationId",
                 )
             }
-            if (proxyCompanyReplacement.proxyCompanyId !in validCompanyIds) {
+            if (proxyCompanyReplacement.decision == ProxyCompanyReplacementDecision.REJECTED) {
+                // A rejected proxy is never added to the portfolio, so it only has to be an existing company.
+                isCompanyIdValid(proxyCompanyReplacement.proxyCompanyId, correlationId)
+            } else if (proxyCompanyReplacement.proxyCompanyId !in validCompanyIds) {
                 throw ResourceNotFoundApiException(
                     summary = "Proxy company with CompanyId ${proxyCompanyReplacement.proxyCompanyId} not found in portfolio.",
                     message =

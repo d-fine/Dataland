@@ -9,6 +9,7 @@ import org.dataland.datalanduserservice.model.BasePortfolio
 import org.dataland.datalanduserservice.model.PortfolioUpload
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacementUpload
 import org.dataland.datalanduserservice.model.enums.NotificationFrequency
+import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.datalanduserservice.utils.Validator
 import org.dataland.keycloakAdapter.auth.DatalandAuthentication
 import org.dataland.keycloakAdapter.auth.DatalandRealmRole
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
@@ -201,6 +203,69 @@ class ValidatorTest {
                 listOf(ProxyCompanyReplacementUpload(proxiedCompanyId = validCompanyId, proxyCompanyId = validCompanyId2)),
                 dummyCorrelationId,
             )
+        }
+    }
+
+    @Test
+    fun `test that a rejected replacement with a proxy company outside the portfolio does not throw`() {
+        assertDoesNotThrow {
+            validator.validateProxyCompanyReplacements(
+                setOf(validCompanyId),
+                listOf(
+                    ProxyCompanyReplacementUpload(
+                        proxiedCompanyId = validCompanyId,
+                        proxyCompanyId = validCompanyId2,
+                        decision = ProxyCompanyReplacementDecision.REJECTED,
+                    ),
+                ),
+                dummyCorrelationId,
+            )
+        }
+    }
+
+    @Test
+    fun `test that a rejected replacement with an invalid proxy company throws ResourceNotFoundApiException`() {
+        assertThrows<ResourceNotFoundApiException> {
+            validator.validateProxyCompanyReplacements(
+                setOf(validCompanyId),
+                listOf(
+                    ProxyCompanyReplacementUpload(
+                        proxiedCompanyId = validCompanyId,
+                        proxyCompanyId = invalidCompanyId,
+                        decision = ProxyCompanyReplacementDecision.REJECTED,
+                    ),
+                ),
+                dummyCorrelationId,
+            )
+        }
+    }
+
+    @Test
+    fun `test that a rejected replacement of a company by itself throws ConflictApiException`() {
+        assertThrows<ConflictApiException> {
+            validator.validateProxyCompanyReplacements(
+                setOf(validCompanyId),
+                listOf(
+                    ProxyCompanyReplacementUpload(
+                        proxiedCompanyId = validCompanyId,
+                        proxyCompanyId = validCompanyId,
+                        decision = ProxyCompanyReplacementDecision.REJECTED,
+                    ),
+                ),
+                dummyCorrelationId,
+            )
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(ProxyCompanyReplacementDecision::class, names = ["ACCEPTED_REPLACE", "ACCEPTED_ADD"])
+    fun `test that accepted replacements require the proxy company to be in the portfolio`(decision: ProxyCompanyReplacementDecision) {
+        val replacement = ProxyCompanyReplacementUpload(validCompanyId, validCompanyId2, decision)
+        assertDoesNotThrow {
+            validator.validateProxyCompanyReplacements(setOf(validCompanyId2), listOf(replacement), dummyCorrelationId)
+        }
+        assertThrows<ResourceNotFoundApiException> {
+            validator.validateProxyCompanyReplacements(setOf(validCompanyId), listOf(replacement), dummyCorrelationId)
         }
     }
 

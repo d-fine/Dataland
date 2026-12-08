@@ -9,8 +9,10 @@ import org.dataland.datalanduserservice.entity.PortfolioEntity
 import org.dataland.datalanduserservice.model.PortfolioMonitoringPatch
 import org.dataland.datalanduserservice.model.PortfolioSharingPatch
 import org.dataland.datalanduserservice.model.PortfolioUpload
+import org.dataland.datalanduserservice.model.ProxyCompanyReplacementUpload
 import org.dataland.datalanduserservice.model.TimeWindowThreshold
 import org.dataland.datalanduserservice.model.enums.NotificationFrequency
+import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.datalanduserservice.repository.PortfolioRepository
 import org.dataland.datalanduserservice.utils.PortfolioRightsUtilsComponent
 import org.dataland.keycloakAdapter.auth.DatalandJwtAuthentication
@@ -73,6 +75,23 @@ abstract class AbstractPortfolioControllerTest {
                 notificationFrequency = NotificationFrequency.Weekly,
                 timeWindowThreshold = TimeWindowThreshold.Standard,
                 sharedUserIds = emptySet(),
+            ),
+        )
+
+    protected val proxyDecisionRequestBody: String =
+        defaultObjectMapper.writeValueAsString(
+            PortfolioUpload(
+                portfolioName = "Portfolio With Proxy Decisions",
+                identifiers = setOf(dummyCompanyId),
+                isMonitored = false,
+                monitoredFrameworks = emptySet(),
+                notificationFrequency = NotificationFrequency.Weekly,
+                timeWindowThreshold = null,
+                sharedUserIds = emptySet(),
+                proxyCompanyReplacements =
+                    listOf(
+                        ProxyCompanyReplacementUpload("proxiedCompanyId", "rejectedProxyId", ProxyCompanyReplacementDecision.REJECTED),
+                    ),
             ),
         )
 
