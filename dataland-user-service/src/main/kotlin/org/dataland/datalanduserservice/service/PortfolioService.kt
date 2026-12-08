@@ -175,10 +175,9 @@ class PortfolioService
                         (portfolio.proxyCompanyReplacements ?: emptyList())
                             .map {
                                 ProxyCompanyReplacementEmbeddable(
-                                    userId = it.userId,
-                                    timestamp = it.timestamp,
                                     proxiedCompanyId = it.proxiedCompanyId,
                                     proxyCompanyId = it.proxyCompanyId,
+                                    decision = it.decision,
                                 )
                             }.toMutableSet(),
                 )

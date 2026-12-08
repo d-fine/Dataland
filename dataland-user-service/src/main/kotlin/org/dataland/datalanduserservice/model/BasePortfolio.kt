@@ -120,10 +120,9 @@ data class BasePortfolio(
             portfolioUpload.proxyCompanyReplacements
                 ?.map {
                     ProxyCompanyReplacement(
-                        userId = DatalandAuthentication.fromContext().userId,
-                        timestamp = Instant.now().toEpochMilli(),
                         proxiedCompanyId = it.proxiedCompanyId,
                         proxyCompanyId = it.proxyCompanyId,
+                        decision = it.decision,
                     )
                 }?.takeIf { it.isNotEmpty() },
     )
@@ -187,10 +186,9 @@ data class BasePortfolio(
                 (proxyCompanyReplacements ?: emptyList())
                     .map {
                         ProxyCompanyReplacementEmbeddable(
-                            userId = it.userId,
-                            timestamp = it.timestamp,
                             proxiedCompanyId = it.proxiedCompanyId,
                             proxyCompanyId = it.proxyCompanyId,
+                            decision = it.decision,
                         )
                     }.toMutableSet(),
         )

@@ -1,6 +1,7 @@
 package org.dataland.datalanduserservice.model
 
 import org.dataland.datalanduserservice.model.enums.NotificationFrequency
+import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.keycloakAdapter.auth.DatalandAuthentication
 import org.dataland.keycloakAdapter.auth.DatalandRealmRole
 import org.dataland.keycloakAdapter.utils.AuthenticationMock
@@ -52,7 +53,6 @@ class BasePortfolioTest {
         assertEquals(userId, basePortfolio.userId)
         assertEquals(portfolioUploadWithReplacements.identifiers, basePortfolio.identifiers)
         assertEquals(1, basePortfolio.proxyCompanyReplacements?.size)
-        assertEquals(userId, basePortfolio.proxyCompanyReplacements?.first()?.userId)
         assertEquals(validCompanyId, basePortfolio.proxyCompanyReplacements?.first()?.proxiedCompanyId)
         assertEquals(proxyCompanyId, basePortfolio.proxyCompanyReplacements?.first()?.proxyCompanyId)
     }
@@ -110,7 +110,32 @@ class BasePortfolioTest {
         val replacement = entity.proxyCompanyReplacements.first()
         assertEquals(validCompanyId, replacement.proxiedCompanyId)
         assertEquals(proxyCompanyId, replacement.proxyCompanyId)
-        assertEquals(userId, replacement.userId)
+    }
+
+    @Test
+    fun `test that the decision of a proxyCompanyReplacement is preserved through all conversions`() {
+        val upload =
+            portfolioUploadWithReplacements.copy(
+                proxyCompanyReplacements =
+                    listOf(
+                        ProxyCompanyReplacementUpload(
+                            validCompanyId, proxyCompanyId, ProxyCompanyReplacementDecision.REJECTED,
+                        ),
+                    ),
+            )
+        val basePortfolio = BasePortfolio(upload)
+        assertEquals(ProxyCompanyReplacementDecision.REJECTED, basePortfolio.proxyCompanyReplacements?.first()?.decision)
+
+        val entity = basePortfolio.toPortfolioEntity()
+        assertEquals(ProxyCompanyReplacementDecision.REJECTED, entity.proxyCompanyReplacements.first().decision)
+        assertEquals(
+            ProxyCompanyReplacementDecision.REJECTED,
+            entity
+                .toBasePortfolio()
+                .proxyCompanyReplacements
+                ?.first()
+                ?.decision,
+        )
     }
 
     @Test

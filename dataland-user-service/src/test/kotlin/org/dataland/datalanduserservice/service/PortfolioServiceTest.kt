@@ -6,6 +6,7 @@ import org.dataland.datalanduserservice.model.BasePortfolio
 import org.dataland.datalanduserservice.model.BasePortfolioName
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacement
 import org.dataland.datalanduserservice.model.enums.NotificationFrequency
+import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.datalanduserservice.repository.PortfolioRepository
 import org.dataland.keycloakAdapter.auth.DatalandAuthentication
 import org.dataland.keycloakAdapter.auth.DatalandRealmRole
@@ -256,8 +257,6 @@ class PortfolioServiceTest {
 
         val proxyCompanyReplacement =
             ProxyCompanyReplacement(
-                userId = dummyUserId,
-                timestamp = Instant.now().toEpochMilli(),
                 proxiedCompanyId = dummyCompanyId,
                 proxyCompanyId = dummyProxyCompanyId,
             )
@@ -271,9 +270,42 @@ class PortfolioServiceTest {
         verify(mockPortfolioRepository).save(portfolioEntityCaptor.capture())
         assertEquals(1, portfolioEntityCaptor.firstValue.proxyCompanyReplacements.size)
         val capturedReplacement = portfolioEntityCaptor.firstValue.proxyCompanyReplacements.first()
-        assertEquals(dummyUserId, capturedReplacement.userId)
         assertEquals(dummyCompanyId, capturedReplacement.proxiedCompanyId)
         assertEquals(dummyProxyCompanyId, capturedReplacement.proxyCompanyId)
+    }
+
+    @Test
+    fun `test that replacing a portfolio persists the decision of every proxyCompanyReplacement`() {
+        val portfolioEntityCaptor = argumentCaptor<PortfolioEntity>()
+        doReturn(dummyPortfolio.toPortfolioEntity())
+            .whenever(mockPortfolioRepository)
+            .getPortfolioByPortfolioId(UUID.fromString(dummyPortfolio.portfolioId))
+        val replacements =
+            listOf(
+                ProxyCompanyReplacement("proxied-1", dummyProxyCompanyId, ProxyCompanyReplacementDecision.ACCEPTED_REPLACE),
+                ProxyCompanyReplacement("proxied-2", dummyProxyCompanyId, ProxyCompanyReplacementDecision.ACCEPTED_ADD),
+                ProxyCompanyReplacement("proxied-3", dummyProxyCompanyId, ProxyCompanyReplacementDecision.REJECTED),
+                ProxyCompanyReplacement("proxied-4", dummyProxyCompanyId, null),
+            )
+
+        portfolioService.replacePortfolio(
+            dummyPortfolio.portfolioId,
+            dummyPortfolio2.copy(proxyCompanyReplacements = replacements),
+            dummyCorrelationId,
+        )
+
+        verify(mockPortfolioRepository).save(portfolioEntityCaptor.capture())
+        val decisionsByProxiedId =
+            portfolioEntityCaptor.firstValue.proxyCompanyReplacements.associate { it.proxiedCompanyId to it.decision }
+        assertEquals(
+            mapOf(
+                "proxied-1" to ProxyCompanyReplacementDecision.ACCEPTED_REPLACE,
+                "proxied-2" to ProxyCompanyReplacementDecision.ACCEPTED_ADD,
+                "proxied-3" to ProxyCompanyReplacementDecision.REJECTED,
+                "proxied-4" to null,
+            ),
+            decisionsByProxiedId,
+        )
     }
 
     /**

@@ -1444,6 +1444,16 @@
             "type": "string",
             "description": "The ID of the company that proxies the proxied company. Must be a company contained in the portfolio.",
             "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "decision": {
+            "type": "string",
+            "description": "The portfolio owner\u0027s decision on the suggested proxy (ACCEPTED_REPLACE, ACCEPTED_ADD or REJECTED). If absent, the replacement is an existing or manual one and is treated as active.",
+            "nullable": true,
+            "enum": [
+              "ACCEPTED_REPLACE",
+              "ACCEPTED_ADD",
+              "REJECTED"
+            ]
           }
         }
       },
@@ -1552,23 +1562,10 @@
       "ProxyCompanyReplacement": {
         "required": [
           "proxiedCompanyId",
-          "proxyCompanyId",
-          "timestamp",
-          "userId"
+          "proxyCompanyId"
         ],
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "string",
-            "description": "The user ID of the user who made this proxy replacement.",
-            "example": "1e63a842-1e65-43ed-b78a-5e7cec155c28"
-          },
-          "timestamp": {
-            "type": "integer",
-            "description": "The timestamp (epoch milliseconds) at which the proxy company replacement was made.",
-            "format": "int64",
-            "example": 1751291891271
-          },
           "proxiedCompanyId": {
             "type": "string",
             "description": "The ID of the company that is being replaced by the proxy company.",
@@ -1578,6 +1575,16 @@
             "type": "string",
             "description": "The ID of the company that proxies the proxied company. Must be a company contained in the portfolio.",
             "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "decision": {
+            "type": "string",
+            "description": "The portfolio owner\u0027s decision on the suggested proxy (ACCEPTED_REPLACE, ACCEPTED_ADD or REJECTED). If absent, the replacement is an existing or manual one and is treated as active.",
+            "nullable": true,
+            "enum": [
+              "ACCEPTED_REPLACE",
+              "ACCEPTED_ADD",
+              "REJECTED"
+            ]
           }
         }
       },

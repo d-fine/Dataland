@@ -43,9 +43,9 @@ object UserServiceOpenApiDescriptionsAndExamples {
     const val PROXIED_COMPANY_ID_DESCRIPTION = "The ID of the company that is being replaced by the proxy company."
     const val PROXY_COMPANY_ID_DESCRIPTION =
         "The ID of the company that proxies the proxied company. Must be a company contained in the portfolio."
-    const val PROXY_COMPANY_REPLACEMENT_TIMESTAMP_DESCRIPTION =
-        "The timestamp (epoch milliseconds) at which the proxy company replacement was made."
-    const val PROXY_COMPANY_REPLACEMENT_USER_ID_DESCRIPTION = "The user ID of the user who made this proxy replacement."
+    const val PROXY_COMPANY_REPLACEMENT_DECISION_DESCRIPTION =
+        "The portfolio owner's decision on the suggested proxy (ACCEPTED_REPLACE, ACCEPTED_ADD or REJECTED). " +
+            "If absent, the replacement is an existing or manual one and is treated as active."
 
     const val PORTFOLIO_ACCESS_RIGHTS_DESCRIPTION = "The access rights that the user has for the shared portfolio."
     const val PORTFOLIO_ACCESS_RIGHTS_EXAMPLE = "Owner"
