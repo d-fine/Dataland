@@ -1,20 +1,21 @@
 <template>
   <SlideShow
+    slides-wrapper-classes=""
     slides-container-classes="test__slides"
     arrows-container-classes="test__arrows"
     left-arrow-classes="test__arrow test__arrow--left"
     right-arrow-classes="test__arrow test__arrow--right"
     :slide-count="3"
+    :slide-width="440"
     :scroll-screen-width-limit="1800"
   >
-    <div v-for="index in [0, 1, 2]" :key="index" role="listitem" class="test__slide">
+    <li v-for="index in [0, 1, 2]" :key="index" class="test__slide">
       <p>Content</p>
-    </div>
+    </li>
   </SlideShow>
 </template>
 
 <script setup lang="ts">
-// @ts-nocheck
 import SlideShow from '@/components/general/SlideShow.vue';
 </script>
 
