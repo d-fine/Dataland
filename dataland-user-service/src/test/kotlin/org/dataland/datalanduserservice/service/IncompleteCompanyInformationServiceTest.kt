@@ -5,6 +5,8 @@ import org.dataland.datalandbackend.openApiClient.infrastructure.ClientException
 import org.dataland.datalandbackend.openApiClient.infrastructure.ServerException
 import org.dataland.datalandbackend.openApiClient.model.CompanyInformation
 import org.dataland.datalandbackend.openApiClient.model.StoredCompany
+import org.dataland.datalandbackendutils.exceptions.InternalServerErrorApiException
+import org.dataland.datalandbackendutils.exceptions.InvalidInputApiException
 import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalanduserservice.entity.IncompleteCompanyInformationEntity
 import org.dataland.datalanduserservice.repository.IncompleteCompanyInformationRepository
@@ -95,9 +97,25 @@ class IncompleteCompanyInformationServiceTest {
     }
 
     @Test
-    fun `registering propagates other client errors`() {
+    fun `registering maps a backend bad request to an invalid input exception`() {
         whenever(companyDataControllerApi.getCompanyById("c1"))
             .thenThrow(ClientException(statusCode = HttpStatus.BAD_REQUEST.value()))
+        assertThrows<InvalidInputApiException> { service.registerIncompleteCompany("c1", correlationId) }
+        verify(repository, never()).saveAndFlush(any<IncompleteCompanyInformationEntity>())
+    }
+
+    @Test
+    fun `registering maps a backend forbidden to an internal server error`() {
+        whenever(companyDataControllerApi.getCompanyById("c1"))
+            .thenThrow(ClientException(statusCode = HttpStatus.FORBIDDEN.value()))
+        assertThrows<InternalServerErrorApiException> { service.registerIncompleteCompany("c1", correlationId) }
+        verify(repository, never()).saveAndFlush(any<IncompleteCompanyInformationEntity>())
+    }
+
+    @Test
+    fun `registering propagates other client errors`() {
+        whenever(companyDataControllerApi.getCompanyById("c1"))
+            .thenThrow(ClientException(statusCode = HttpStatus.CONFLICT.value()))
         assertThrows<ClientException> { service.registerIncompleteCompany("c1", correlationId) }
     }
 

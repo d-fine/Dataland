@@ -3,6 +3,8 @@ package org.dataland.datalanduserservice.service
 import org.dataland.datalandbackend.openApiClient.api.CompanyDataControllerApi
 import org.dataland.datalandbackend.openApiClient.infrastructure.ClientException
 import org.dataland.datalandbackend.openApiClient.infrastructure.ServerException
+import org.dataland.datalandbackendutils.exceptions.InternalServerErrorApiException
+import org.dataland.datalandbackendutils.exceptions.InvalidInputApiException
 import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalanduserservice.entity.IncompleteCompanyInformationEntity
 import org.dataland.datalanduserservice.repository.IncompleteCompanyInformationRepository
@@ -32,6 +34,8 @@ class IncompleteCompanyInformationService
          * @param companyId the ID of the company
          * @param correlationId the correlation ID of the request
          * @throws ResourceNotFoundApiException if the backend does not know the company
+         * @throws InvalidInputApiException if the backend rejects the company ID as a bad request
+         * @throws InternalServerErrorApiException if the backend denies access to the user service
          */
         fun registerIncompleteCompany(
             companyId: String,
@@ -40,13 +44,7 @@ class IncompleteCompanyInformationService
             try {
                 companyDataControllerApi.getCompanyById(companyId)
             } catch (exception: ClientException) {
-                if (exception.statusCode == HttpStatus.NOT_FOUND.value()) {
-                    throw ResourceNotFoundApiException(
-                        summary = "Company with CompanyId $companyId not found.",
-                        message = "Company with CompanyId $companyId not found. CorrelationId: $correlationId",
-                    )
-                }
-                throw exception
+                throw mapBackendClientException(exception, companyId, correlationId)
             }
             if (incompleteCompanyInformationRepository.existsById(companyId)) return
             try {
@@ -58,6 +56,44 @@ class IncompleteCompanyInformationService
                 )
             }
         }
+
+        private fun mapBackendClientException(
+            exception: ClientException,
+            companyId: String,
+            correlationId: String,
+        ): Exception =
+            when (exception.statusCode) {
+                HttpStatus.NOT_FOUND.value() -> {
+                    ResourceNotFoundApiException(
+                        summary = "Company with CompanyId $companyId not found.",
+                        message = "Company with CompanyId $companyId not found. CorrelationId: $correlationId",
+                    )
+                }
+
+                HttpStatus.BAD_REQUEST.value() -> {
+                    InvalidInputApiException(
+                        summary = "Invalid company ID.",
+                        message = "The backend rejected CompanyId $companyId as invalid. CorrelationId: $correlationId",
+                        cause = exception,
+                    )
+                }
+
+                HttpStatus.FORBIDDEN.value() -> {
+                    logger.error(
+                        "The backend denied access when checking company '$companyId'. The user service's " +
+                            "credentials probably lack permission. Correlation ID: '$correlationId'.",
+                        exception,
+                    )
+                    InternalServerErrorApiException(
+                        internalMessage = "Backend denied access for company '$companyId'. CorrelationId: $correlationId",
+                        internalCause = exception,
+                    )
+                }
+
+                else -> {
+                    exception
+                }
+            }
 
         /**
          * Returns the IDs of all logged companies that are still incomplete. Entries of companies that are now complete
