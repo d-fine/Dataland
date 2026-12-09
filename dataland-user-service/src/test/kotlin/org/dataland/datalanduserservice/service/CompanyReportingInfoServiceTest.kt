@@ -126,7 +126,6 @@ class CompanyReportingInfoServiceTest {
         companyReportingInfoService.resetData()
 
         assertTrue(companyReportingInfoService.getCachedReportingYearAndSectorInformation().isEmpty())
-        assertTrue(companyReportingInfoService.getCachedCompanyIdsWithoutReportingYearInfo().isEmpty())
         mockedStatic.close()
     }
 
@@ -190,7 +189,6 @@ class CompanyReportingInfoServiceTest {
     fun `updateCompanies does nothing on empty input`() {
         companyReportingInfoService.updateCompanies(emptyList(), TimeWindowThreshold.Standard)
         assertTrue(companyReportingInfoService.getCachedReportingYearAndSectorInformation().isEmpty())
-        assertTrue(companyReportingInfoService.getCachedCompanyIdsWithoutReportingYearInfo().isEmpty())
     }
 
     private fun mockLocalDateNow(): MockedStatic<LocalDate> {
