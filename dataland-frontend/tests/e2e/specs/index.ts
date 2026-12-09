@@ -18,6 +18,8 @@ if (testGroupingDisabled) {
  * Test grouping overview
  * 1 - 6      : Traditional E2E-Tests
  * 101 - 102  : Restartability E2E-Tests
+ * 201        : CD smoke tests
+ * 202        : CD user journey tests
  *
  * Local and CI runs load every spec of a group. CD runs are opt-in: developmentCd and previewCd only load the
  * specs that are listed explicitly in their respective branches below. A new spec is therefore NOT run in any CD
@@ -31,23 +33,22 @@ const isPreviewCd = executionEnvironment === 'previewCd';
 /**
  * The development and preview CD do not use groups 1 - 6. They use dedicated groups:
  * 201 - Smoke tests: fast, no prepopulated data needed, and everything that needs the admin tunnel.
- * 202 - Read-only user journeys: slower specs that exercise user flows. Run in the development and preview CD.
- *       Only the development CD prepopulates data.
+ * 202 - User journeys: slower specs that exercise user flows.
+ * The preview CD only runs read-only specs, which must never write or delete data. The development CD may also run
+ * specs that write or delete data (e.g. register users, create or revoke API keys, change portfolios, upload
+ * companies or datasets). Only the development CD prepopulates data.
  * The groups are run in parallel (see CD.yaml), so they must not depend on each other.
  * Specs are listed individually, so new specs are not run in a CD unless they are added here.
  */
-const cdSmokeGroup = 201;
-const cdJourneyGroup = 202;
 
 /**
- * Smoke specs run by every CD. They verify that the deployment works (services reachable, login, registration,
- * headers, admin tools). Specs that need the admin tunnel (see CypressCdTests.yaml) must live in this group.
+ * Read-only smoke specs run by every CD (development and preview). They verify that the deployment works (services
+ * reachable, login, headers, admin tools) and must neither write nor delete data. Specs that need the admin tunnel (see
+ * CypressCdTests.yaml) must live in this group.
  */
 function requireBaselineSmokeSpecs(): void {
   require('./infrastructure');
   require('./user-authentication/Login');
-  // Verifies the newly registered user via the admin console, so it needs the admin tunnel.
-  require('./user-authentication/Register');
   require('./user-authentication/VisitPagesUnauth');
   require('./user-authentication/VerifyPkceFlow');
   require('./user-authentication/VerifyEmailLogoExists');
@@ -61,29 +62,45 @@ function requireBaselineSmokeSpecs(): void {
 }
 
 /**
- * Read-only journey specs run by every CD. They do not need prepopulated data (their describeIf blocks skip what does).
+ * Read-only journey specs run by every CD (development and preview). They must neither write nor delete data. They do not need
+ * prepopulated data (their describeIf blocks skip what does).
  */
 function requireBaselineJourneySpecs(): void {
-  // Only the spec that talks to the api-key-manager. The other specs of user-api-key only test the frontend with
-  // mocked responses or menu navigation, which the CI already covers.
-  require('./user-api-key/GenerateApiKey');
-  require('./user-authentication/LandingPageRedirect');
   require('./search-company-framework-data/SearchCompaniesForFrameworkDataDropdownFilter');
 }
 
 /**
- * Journey specs that only the development CD runs. They need prepopulated data.
+ * Smoke specs that write or delete data. They are only run by the development CD, never by the preview CD.
+ */
+function requireDevelopmentCdSmokeSpecs(): void {
+  // Registers a new user on every run and verifies it via the admin console, so it needs the admin tunnel.
+  require('./user-authentication/Register');
+}
+
+/**
+ * Journey specs that write or delete data. They are only run by the development CD, never by the preview CD. Some of
+ * them also need prepopulated data.
  */
 function requireDevelopmentCdJourneySpecs(): void {
+  // Only the spec that talks to the api-key-manager. The other specs of user-api-key only test the frontend with
+  // mocked responses or menu navigation, which the CI already covers. Creates an API key for the reader.
+  require('./user-api-key/GenerateApiKey');
+  // Revokes the API key that GenerateApiKey created, so that the reader has no API key after the run.
+  require('./user-api-key/RevokeApiKey');
+  // Deletes and creates portfolios of the admin.
+  require('./user-authentication/LandingPageRedirect');
   require('./search-company-framework-data/SearchCompaniesForFrameworkData');
 }
 
 if (isDevelopmentCd || isPreviewCd) {
-  if (testGroupingDisabled || cypressTestGroup === cdSmokeGroup) {
+  if (testGroupingDisabled || cypressTestGroup === 201) {
     requireBaselineSmokeSpecs();
+    if (isDevelopmentCd) {
+      requireDevelopmentCdSmokeSpecs();
+    }
   }
 
-  if (testGroupingDisabled || cypressTestGroup === cdJourneyGroup) {
+  if (testGroupingDisabled || cypressTestGroup === 202) {
     if (isDevelopmentCd && runPrepopulation) {
       require('./prepopulation');
       // Fails with a clear message if the prepopulation did not complete.
