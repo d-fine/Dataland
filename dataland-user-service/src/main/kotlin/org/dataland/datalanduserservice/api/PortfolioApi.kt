@@ -13,6 +13,7 @@ import org.dataland.datalanduserservice.model.BasePortfolioName
 import org.dataland.datalanduserservice.model.EnrichedPortfolio
 import org.dataland.datalanduserservice.model.PortfolioMonitoringPatch
 import org.dataland.datalanduserservice.model.PortfolioUpload
+import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
 import org.dataland.datalanduserservice.model.SupportRequestData
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
@@ -203,6 +204,42 @@ interface PortfolioApi {
         )
         @PathVariable(name = "portfolioId") portfolioId: String,
         @Valid @RequestBody(required = true) portfolioUpload: PortfolioUpload,
+    ): ResponseEntity<BasePortfolio>
+
+    /**
+     * Save the owner's decisions on suggested proxy companies and apply them to the portfolio.
+     */
+    @Operation(
+        summary = "Save decisions on suggested proxy companies.",
+        description =
+            "Persists the owner's decisions on suggested proxy companies and applies them to the portfolio: " +
+                "ACCEPTED_REPLACE replaces the proxied company by the proxy company, ACCEPTED_ADD adds the proxy " +
+                "company, REJECTED only remembers the decision. Existing decisions for the same proxied company " +
+                "are overwritten.",
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Successfully saved the decisions."),
+            ApiResponse(responseCode = "403", description = "You do not have the right to change this portfolio."),
+        ],
+    )
+    @PostMapping(
+        value = ["/portfolios/{portfolioId}/proxy-suggestions/decisions"],
+        consumes = ["application/json"],
+        produces = ["application/json"],
+    )
+    @PreAuthorize(
+        "hasRole('ROLE_ADMIN') or (hasRole('ROLE_USER') and " +
+            "@PortfolioRightsUtilsComponent.isUserPortfolioOwner(#portfolioId))",
+    )
+    fun postProxySuggestionDecisions(
+        @Parameter(
+            description = UserServiceOpenApiDescriptionsAndExamples.PORTFOLIO_ID_DESCRIPTION,
+            example = UserServiceOpenApiDescriptionsAndExamples.PORTFOLIO_ID_EXAMPLE,
+            required = true,
+        )
+        @PathVariable(name = "portfolioId") portfolioId: String,
+        @Valid @RequestBody(required = true) decisions: List<ProxyCompanyReplacementDecisionUpload>,
     ): ResponseEntity<BasePortfolio>
 
     /**

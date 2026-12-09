@@ -6,6 +6,7 @@ import org.dataland.datalanduserservice.entity.ProxyCompanyReplacementEmbeddable
 import org.dataland.datalanduserservice.exceptions.PortfolioNotFoundApiException
 import org.dataland.datalanduserservice.model.BasePortfolio
 import org.dataland.datalanduserservice.model.BasePortfolioName
+import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
 import org.dataland.datalanduserservice.repository.PortfolioRepository
 import org.dataland.keycloakAdapter.auth.DatalandAuthentication
 import org.slf4j.LoggerFactory
@@ -183,6 +184,21 @@ class PortfolioService
                 )
 
             return portfolioRepository.save(updatedPortfolioEntity).toBasePortfolio()
+        }
+
+        /**
+         * Applies the owner's proxy decisions to the portfolio and stores the resulting portfolio. The decisions must
+         * have been validated beforehand.
+         */
+        @Transactional
+        fun applyProxyDecisions(
+            portfolioId: String,
+            decisions: List<ProxyCompanyReplacementDecisionUpload>,
+            correlationId: String,
+        ): BasePortfolio {
+            logger.info("Apply ${decisions.size} proxy decisions to portfolio $portfolioId. CorrelationId: $correlationId.")
+            val updatedPortfolio = getPortfolio(portfolioId, correlationId).withProxyDecisions(decisions)
+            return replacePortfolio(portfolioId, updatedPortfolio, correlationId)
         }
 
         /**

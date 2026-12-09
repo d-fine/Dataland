@@ -139,6 +139,58 @@ class BasePortfolioTest {
     }
 
     @Test
+    fun `test that withProxyDecisions applies replace, add and reject decisions`() {
+        val portfolio =
+            BasePortfolio(portfolioUploadWithReplacements.copy(proxyCompanyReplacements = null))
+                .copy(identifiers = setOf("a", "b", "c"))
+        val decisions =
+            listOf(
+                ProxyCompanyReplacementDecisionUpload("a", "proxy-a", ProxyCompanyReplacementDecision.ACCEPTED_REPLACE),
+                ProxyCompanyReplacementDecisionUpload("b", "proxy-b", ProxyCompanyReplacementDecision.ACCEPTED_ADD),
+                ProxyCompanyReplacementDecisionUpload("c", "proxy-c", ProxyCompanyReplacementDecision.REJECTED),
+            )
+
+        val updated = portfolio.withProxyDecisions(decisions)
+
+        assertEquals(setOf("b", "c", "proxy-a", "proxy-b"), updated.identifiers)
+        assertEquals(
+            mapOf(
+                "a" to ProxyCompanyReplacementDecision.ACCEPTED_REPLACE,
+                "b" to ProxyCompanyReplacementDecision.ACCEPTED_ADD,
+                "c" to ProxyCompanyReplacementDecision.REJECTED,
+            ),
+            updated.proxyCompanyReplacements?.associate { it.proxiedCompanyId to it.decision },
+        )
+    }
+
+    @Test
+    fun `test that withProxyDecisions overwrites an existing replacement of the same proxied company and keeps others`() {
+        val portfolio =
+            BasePortfolio(portfolioUploadWithReplacements.copy(proxyCompanyReplacements = null)).copy(
+                identifiers = setOf("a", "b"),
+                proxyCompanyReplacements =
+                    listOf(
+                        ProxyCompanyReplacement("a", "old-proxy", ProxyCompanyReplacementDecision.REJECTED),
+                        ProxyCompanyReplacement("b", "proxy-b", null),
+                    ),
+            )
+
+        val updated =
+            portfolio.withProxyDecisions(
+                listOf(ProxyCompanyReplacementDecisionUpload("a", "new-proxy", ProxyCompanyReplacementDecision.ACCEPTED_ADD)),
+            )
+
+        assertEquals(
+            setOf(
+                ProxyCompanyReplacement("b", "proxy-b", null),
+                ProxyCompanyReplacement("a", "new-proxy", ProxyCompanyReplacementDecision.ACCEPTED_ADD),
+            ),
+            updated.proxyCompanyReplacements?.toSet(),
+        )
+        assertEquals(setOf("a", "b", "new-proxy"), updated.identifiers)
+    }
+
+    @Test
     fun `test that toPortfolioEntity handles null proxyCompanyReplacements`() {
         val basePortfolio = BasePortfolio(portfolioUploadWithReplacements.copy(proxyCompanyReplacements = null))
         val entity = basePortfolio.toPortfolioEntity()

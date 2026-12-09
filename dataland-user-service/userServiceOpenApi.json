@@ -240,6 +240,91 @@
         ]
       }
     },
+    "/portfolios/{portfolioId}/proxy-suggestions/decisions": {
+      "post": {
+        "tags": [
+          "portfolio-controller"
+        ],
+        "summary": "Save decisions on suggested proxy companies.",
+        "description": "Persists the owner\u0027s decisions on suggested proxy companies and applies them to the portfolio: ACCEPTED_REPLACE replaces the proxied company by the proxy company, ACCEPTED_ADD adds the proxy company, REJECTED only remembers the decision. Existing decisions for the same proxied company are overwritten.",
+        "operationId": "postProxySuggestionDecisions",
+        "parameters": [
+          {
+            "name": "portfolioId",
+            "in": "path",
+            "description": "The unique identifier to identify the portfolio.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1e63a842-1e65-43ed-b78a-5e7cec155c28"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ProxyCompanyReplacementDecisionUpload"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successfully saved the decisions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasePortfolio"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have the right to change this portfolio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasePortfolio"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "default-oauth": []
+          },
+          {
+            "default-bearer-auth": []
+          }
+        ]
+      }
+    },
     "/portfolios/support": {
       "post": {
         "tags": [
@@ -1580,6 +1665,35 @@
             "type": "string",
             "description": "The portfolio owner\u0027s decision on the suggested proxy (ACCEPTED_REPLACE, ACCEPTED_ADD or REJECTED). If absent, the replacement is an existing or manual one and is treated as active.",
             "nullable": true,
+            "enum": [
+              "ACCEPTED_REPLACE",
+              "ACCEPTED_ADD",
+              "REJECTED"
+            ]
+          }
+        }
+      },
+      "ProxyCompanyReplacementDecisionUpload": {
+        "required": [
+          "decision",
+          "proxiedCompanyId",
+          "proxyCompanyId"
+        ],
+        "type": "object",
+        "properties": {
+          "proxiedCompanyId": {
+            "type": "string",
+            "description": "The ID of the company that is being replaced by the proxy company.",
+            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "proxyCompanyId": {
+            "type": "string",
+            "description": "The ID of the suggested proxy company the decision refers to. For ACCEPTED decisions it is added to the portfolio; for REJECTED decisions the portfolio is not changed.",
+            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "decision": {
+            "type": "string",
+            "description": "The owner\u0027s decision. ACCEPTED_REPLACE removes the proxied company and adds the proxy company, ACCEPTED_ADD keeps the proxied company and adds the proxy company, REJECTED leaves the portfolio unchanged and only remembers the decision.",
             "enum": [
               "ACCEPTED_REPLACE",
               "ACCEPTED_ADD",

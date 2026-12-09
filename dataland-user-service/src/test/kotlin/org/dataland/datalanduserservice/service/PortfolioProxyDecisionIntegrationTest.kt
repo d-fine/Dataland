@@ -8,6 +8,7 @@ import org.dataland.datalandbackendutils.services.utils.BaseIntegrationTest
 import org.dataland.datalanduserservice.DatalandUserService
 import org.dataland.datalanduserservice.model.BasePortfolio
 import org.dataland.datalanduserservice.model.PortfolioUpload
+import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacementUpload
 import org.dataland.datalanduserservice.model.enums.NotificationFrequency
 import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
@@ -132,6 +133,38 @@ class PortfolioProxyDecisionIntegrationTest
                     proxiedRejectedId to ProxyCompanyReplacementDecision.REJECTED,
                 ),
                 reloaded.proxyCompanyReplacements?.associate { it.proxiedCompanyId to it.decision },
+            )
+        }
+
+        @Test
+        fun `applying decisions through the decision service call persists and filters like the put flow`() {
+            val portfolioId = createPortfolio().portfolioId
+            val decisions =
+                listOf(
+                    ProxyCompanyReplacementDecisionUpload(
+                        proxiedReplaceId, proxyReplaceId, ProxyCompanyReplacementDecision.ACCEPTED_REPLACE,
+                    ),
+                    ProxyCompanyReplacementDecisionUpload(proxiedAddId, proxyAddId, ProxyCompanyReplacementDecision.ACCEPTED_ADD),
+                    ProxyCompanyReplacementDecisionUpload(
+                        proxiedRejectedId, proxyRejectedId, ProxyCompanyReplacementDecision.REJECTED,
+                    ),
+                )
+            validator.validateProxyDecisions(portfolioService.getPortfolio(portfolioId, correlationId), decisions, correlationId)
+            portfolioService.applyProxyDecisions(portfolioId, decisions, correlationId)
+            entityManager.flush()
+            entityManager.clear()
+
+            val reloaded = portfolioService.getPortfolio(portfolioId, correlationId)
+            assertEquals(setOf(proxiedAddId, proxiedRejectedId, proxyReplaceId, proxyAddId), reloaded.identifiers)
+            assertEquals(3, reloaded.proxyCompanyReplacements?.size)
+            val enrichmentService = PortfolioEnrichmentService(mockDataAvailabilityApi, mockCompanyApi, mockNonSourceabilityApi)
+            assertEquals(
+                setOf(proxiedReplaceId, proxiedAddId),
+                enrichmentService
+                    .getEnrichedPortfolio(reloaded)
+                    .proxyCompanyReplacements
+                    ?.map { it.proxiedCompanyId }
+                    ?.toSet(),
             )
         }
 

@@ -5,6 +5,7 @@ import org.dataland.datalanduserservice.exceptions.PortfolioNotFoundApiException
 import org.dataland.datalanduserservice.model.BasePortfolio
 import org.dataland.datalanduserservice.model.BasePortfolioName
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacement
+import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
 import org.dataland.datalanduserservice.model.enums.NotificationFrequency
 import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.datalanduserservice.repository.PortfolioRepository
@@ -306,6 +307,30 @@ class PortfolioServiceTest {
             ),
             decisionsByProxiedId,
         )
+    }
+
+    @Test
+    fun `test that applying proxy decisions stores the updated portfolio`() {
+        val portfolioEntityCaptor = argumentCaptor<PortfolioEntity>()
+        doReturn(dummyPortfolio.toPortfolioEntity())
+            .whenever(mockPortfolioRepository)
+            .getPortfolioByPortfolioId(UUID.fromString(dummyPortfolio.portfolioId))
+
+        portfolioService.applyProxyDecisions(
+            dummyPortfolio.portfolioId,
+            listOf(
+                ProxyCompanyReplacementDecisionUpload(
+                    dummyCompanyId, dummyProxyCompanyId, ProxyCompanyReplacementDecision.ACCEPTED_REPLACE,
+                ),
+            ),
+            dummyCorrelationId,
+        )
+
+        verify(mockPortfolioRepository).save(portfolioEntityCaptor.capture())
+        val saved = portfolioEntityCaptor.firstValue
+        assertEquals(setOf(dummyProxyCompanyId), saved.companyIds.toSet())
+        assertEquals(ProxyCompanyReplacementDecision.ACCEPTED_REPLACE, saved.proxyCompanyReplacements.single().decision)
+        assertEquals(dummyUserId, saved.userId)
     }
 
     /**

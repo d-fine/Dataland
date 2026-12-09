@@ -3,9 +3,12 @@ package org.dataland.datalanduserservice.utils
 import org.dataland.datalandbackend.openApiClient.api.CompanyDataControllerApi
 import org.dataland.datalandbackend.openApiClient.infrastructure.ClientException
 import org.dataland.datalandbackendutils.exceptions.ConflictApiException
+import org.dataland.datalandbackendutils.exceptions.InvalidInputApiException
 import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalanduserservice.exceptions.PortfolioNotFoundApiException
+import org.dataland.datalanduserservice.model.BasePortfolio
 import org.dataland.datalanduserservice.model.PortfolioUpload
+import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacementUpload
 import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.datalanduserservice.service.PortfolioService
@@ -78,6 +81,52 @@ class Validator
             validateProxyCompanyReplacements(
                 portfolioUpload.identifiers,
                 portfolioUpload.proxyCompanyReplacements ?: emptyList(),
+                correlationId,
+            )
+        }
+
+        /**
+         * Validates a list of proxy decisions for an existing portfolio before they are applied.
+         * Checks that the list is not empty, that each proxied company is decided at most once, that each proxied
+         * company is part of the portfolio (or already has a stored replacement) and finally validates the
+         * replacements that result from applying the decisions.
+         * @param portfolio the portfolio the decisions are applied to
+         * @param decisions the decisions of the portfolio owner
+         * @param correlationId the correlationId used for logging and error messages
+         */
+        fun validateProxyDecisions(
+            portfolio: BasePortfolio,
+            decisions: List<ProxyCompanyReplacementDecisionUpload>,
+            correlationId: String,
+        ) {
+            if (decisions.isEmpty()) {
+                throw InvalidInputApiException(
+                    summary = "No decisions provided.",
+                    message = "Please provide at least one proxy decision. CorrelationId: $correlationId",
+                )
+            }
+            val knownProxiedCompanyIds =
+                portfolio.identifiers + (portfolio.proxyCompanyReplacements ?: emptyList()).map { it.proxiedCompanyId }
+            decisions.firstOrNull { it.proxiedCompanyId !in knownProxiedCompanyIds }?.let {
+                throw ResourceNotFoundApiException(
+                    summary = "Proxied company with CompanyId ${it.proxiedCompanyId} not found in portfolio.",
+                    message =
+                        "Proxied company with CompanyId ${it.proxiedCompanyId} is not contained in the portfolio. " +
+                            "CorrelationId: $correlationId",
+                )
+            }
+            decisions.forEach { isCompanyIdValid(it.proxyCompanyId, correlationId) }
+            val updatedPortfolio = portfolio.withProxyDecisions(decisions)
+            validateProxyCompanyReplacements(
+                updatedPortfolio.identifiers,
+                decisions.map { ProxyCompanyReplacementUpload(it.proxiedCompanyId, it.proxyCompanyId, it.decision) },
+                correlationId,
+            )
+            validateProxyCompanyReplacements(
+                updatedPortfolio.identifiers,
+                (updatedPortfolio.proxyCompanyReplacements ?: emptyList())
+                    .filter { it.decision != ProxyCompanyReplacementDecision.REJECTED }
+                    .map { ProxyCompanyReplacementUpload(it.proxiedCompanyId, it.proxyCompanyId, it.decision) },
                 correlationId,
             )
         }
