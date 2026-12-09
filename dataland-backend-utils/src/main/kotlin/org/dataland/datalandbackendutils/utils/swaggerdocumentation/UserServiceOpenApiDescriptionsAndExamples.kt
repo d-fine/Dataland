@@ -43,18 +43,12 @@ object UserServiceOpenApiDescriptionsAndExamples {
     const val PROXIED_COMPANY_ID_DESCRIPTION = "The ID of the company that is being replaced by the proxy company."
     const val PROXY_COMPANY_ID_DESCRIPTION =
         "The ID of the company that proxies the proxied company. Must be a company contained in the portfolio."
-    const val SUGGESTED_PROXY_COMPANY_ID_DESCRIPTION =
-        "The ID of the suggested proxy company the decision refers to. For ACCEPTED decisions it is added to the " +
-            "portfolio; for REJECTED decisions the portfolio is not changed."
+    const val SUGGESTED_PROXY_COMPANY_ID_DESCRIPTION = "The ID of the suggested proxy company."
     const val PROXY_COMPANY_REPLACEMENT_DECISION_REQUIRED_DESCRIPTION =
-        "The owner's decision. ACCEPTED_REPLACE removes the proxied company and adds the proxy company, " +
-            "ACCEPTED_ADD keeps the proxied company and adds the proxy company, REJECTED leaves the portfolio " +
-            "unchanged and only remembers the decision."
-    const val PORTFOLIO_PROXY_DECISIONS_DESCRIPTION =
-        "The decisions of the portfolio owner on suggested proxy companies. Each proxied company may occur once."
+        "ACCEPTED_REPLACE: replace proxied by proxy company, ACCEPTED_ADD: add proxy company, " +
+            "REJECTED: portfolio unchanged."
     const val PROXY_COMPANY_REPLACEMENT_DECISION_DESCRIPTION =
-        "The portfolio owner's decision on the suggested proxy (ACCEPTED_REPLACE, ACCEPTED_ADD or REJECTED). " +
-            "If absent, the replacement is an existing or manual one and is treated as active."
+        "The owner's decision on the suggested proxy. If absent, the replacement is treated as active."
 
     const val PORTFOLIO_ACCESS_RIGHTS_DESCRIPTION = "The access rights that the user has for the shared portfolio."
     const val PORTFOLIO_ACCESS_RIGHTS_EXAMPLE = "Owner"

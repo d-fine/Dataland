@@ -245,8 +245,7 @@
         "tags": [
           "portfolio-controller"
         ],
-        "summary": "Save decisions on suggested proxy companies.",
-        "description": "Persists the owner\u0027s decisions on suggested proxy companies and applies them to the portfolio: ACCEPTED_REPLACE replaces the proxied company by the proxy company, ACCEPTED_ADD adds the proxy company, REJECTED only remembers the decision. Existing decisions for the same proxied company are overwritten.",
+        "summary": "Post decisions on suggested proxy companies.",
         "operationId": "postProxySuggestionDecisions",
         "parameters": [
           {
@@ -275,7 +274,7 @@
         },
         "responses": {
           "200": {
-            "description": "Successfully saved the decisions.",
+            "description": "Successfully posted the decisions.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1532,7 +1531,7 @@
           },
           "decision": {
             "type": "string",
-            "description": "The portfolio owner\u0027s decision on the suggested proxy (ACCEPTED_REPLACE, ACCEPTED_ADD or REJECTED). If absent, the replacement is an existing or manual one and is treated as active.",
+            "description": "The owner\u0027s decision on the suggested proxy. If absent, the replacement is treated as active.",
             "nullable": true,
             "enum": [
               "ACCEPTED_REPLACE",
@@ -1663,7 +1662,7 @@
           },
           "decision": {
             "type": "string",
-            "description": "The portfolio owner\u0027s decision on the suggested proxy (ACCEPTED_REPLACE, ACCEPTED_ADD or REJECTED). If absent, the replacement is an existing or manual one and is treated as active.",
+            "description": "The owner\u0027s decision on the suggested proxy. If absent, the replacement is treated as active.",
             "nullable": true,
             "enum": [
               "ACCEPTED_REPLACE",
@@ -1688,12 +1687,12 @@
           },
           "proxyCompanyId": {
             "type": "string",
-            "description": "The ID of the suggested proxy company the decision refers to. For ACCEPTED decisions it is added to the portfolio; for REJECTED decisions the portfolio is not changed.",
+            "description": "The ID of the suggested proxy company.",
             "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
           },
           "decision": {
             "type": "string",
-            "description": "The owner\u0027s decision. ACCEPTED_REPLACE removes the proxied company and adds the proxy company, ACCEPTED_ADD keeps the proxied company and adds the proxy company, REJECTED leaves the portfolio unchanged and only remembers the decision.",
+            "description": "ACCEPTED_REPLACE: replace proxied by proxy company, ACCEPTED_ADD: add proxy company, REJECTED: portfolio unchanged.",
             "enum": [
               "ACCEPTED_REPLACE",
               "ACCEPTED_ADD",

@@ -207,19 +207,14 @@ interface PortfolioApi {
     ): ResponseEntity<BasePortfolio>
 
     /**
-     * Save the owner's decisions on suggested proxy companies and apply them to the portfolio.
+     * Post the owner's decisions on suggested proxy companies.
      */
     @Operation(
-        summary = "Save decisions on suggested proxy companies.",
-        description =
-            "Persists the owner's decisions on suggested proxy companies and applies them to the portfolio: " +
-                "ACCEPTED_REPLACE replaces the proxied company by the proxy company, ACCEPTED_ADD adds the proxy " +
-                "company, REJECTED only remembers the decision. Existing decisions for the same proxied company " +
-                "are overwritten.",
+        summary = "Post decisions on suggested proxy companies.",
     )
     @ApiResponses(
         value = [
-            ApiResponse(responseCode = "200", description = "Successfully saved the decisions."),
+            ApiResponse(responseCode = "200", description = "Successfully posted the decisions."),
             ApiResponse(responseCode = "403", description = "You do not have the right to change this portfolio."),
         ],
     )

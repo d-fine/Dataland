@@ -88,8 +88,9 @@ class Validator
         /**
          * Validates a list of proxy decisions for an existing portfolio before they are applied.
          * Checks that the list is not empty, that each proxied company is decided at most once, that each proxied
-         * company is part of the portfolio (or already has a stored replacement) and finally validates the
-         * replacements that result from applying the decisions.
+         * company is part of the portfolio (or already has a stored replacement), that no company proxies itself,
+         * that each proxy company exists and that every non-rejected replacement resulting from applying the
+         * decisions has its proxy company in the resulting portfolio.
          * @param portfolio the portfolio the decisions are applied to
          * @param decisions the decisions of the portfolio owner
          * @param correlationId the correlationId used for logging and error messages
@@ -105,6 +106,7 @@ class Validator
                     message = "Please provide at least one proxy decision. CorrelationId: $correlationId",
                 )
             }
+            validateNoDuplicateProxiedCompanies(decisions.map { it.proxiedCompanyId }, correlationId)
             val knownProxiedCompanyIds =
                 portfolio.identifiers + (portfolio.proxyCompanyReplacements ?: emptyList()).map { it.proxiedCompanyId }
             decisions.firstOrNull { it.proxiedCompanyId !in knownProxiedCompanyIds }?.let {
@@ -115,20 +117,14 @@ class Validator
                             "CorrelationId: $correlationId",
                 )
             }
-            decisions.forEach { isCompanyIdValid(it.proxyCompanyId, correlationId) }
+            decisions.forEach {
+                validateCompanyDoesNotProxyItself(it.proxiedCompanyId, it.proxyCompanyId, correlationId)
+                isCompanyIdValid(it.proxyCompanyId, correlationId)
+            }
             val updatedPortfolio = portfolio.withProxyDecisions(decisions)
-            validateProxyCompanyReplacements(
-                updatedPortfolio.identifiers,
-                decisions.map { ProxyCompanyReplacementUpload(it.proxiedCompanyId, it.proxyCompanyId, it.decision) },
-                correlationId,
-            )
-            validateProxyCompanyReplacements(
-                updatedPortfolio.identifiers,
-                (updatedPortfolio.proxyCompanyReplacements ?: emptyList())
-                    .filter { it.decision != ProxyCompanyReplacementDecision.REJECTED }
-                    .map { ProxyCompanyReplacementUpload(it.proxiedCompanyId, it.proxyCompanyId, it.decision) },
-                correlationId,
-            )
+            (updatedPortfolio.proxyCompanyReplacements ?: emptyList())
+                .filter { it.decision != ProxyCompanyReplacementDecision.REJECTED }
+                .forEach { validateProxyCompanyIsInPortfolio(it.proxyCompanyId, updatedPortfolio.identifiers, correlationId) }
         }
 
         /**
@@ -144,21 +140,7 @@ class Validator
             proxyCompanyReplacements: List<ProxyCompanyReplacementUpload>,
             correlationId: String,
         ) {
-            val duplicateProxiedCompanyIds =
-                proxyCompanyReplacements
-                    .groupingBy { it.proxiedCompanyId }
-                    .eachCount()
-                    .filter { it.value > 1 }
-                    .keys
-
-            if (duplicateProxiedCompanyIds.isNotEmpty()) {
-                throw ConflictApiException(
-                    message = "Conflicting input detected.",
-                    summary =
-                        "Conflicting input detected: the following companies are proxied by more than one entry: " +
-                            "$duplicateProxiedCompanyIds. CorrelationId: $correlationId",
-                )
-            }
+            validateNoDuplicateProxiedCompanies(proxyCompanyReplacements.map { it.proxiedCompanyId }, correlationId)
 
             proxyCompanyReplacements.forEach { proxyCompanyReplacement ->
                 validateSingleProxyCompanyReplacement(proxyCompanyReplacement, validCompanyIds, correlationId)
@@ -180,19 +162,51 @@ class Validator
             validCompanyIds: Set<String>,
             correlationId: String,
         ) {
-            if (proxyCompanyReplacement.proxyCompanyId == proxyCompanyReplacement.proxiedCompanyId) {
-                throw ConflictApiException(
-                    message = "Conflicting input detected.",
-                    summary =
-                        "Conflicting input detected: company ${proxyCompanyReplacement.proxyCompanyId} cannot proxy itself. " +
-                            "CorrelationId: $correlationId",
-                )
-            }
+            validateCompanyDoesNotProxyItself(
+                proxyCompanyReplacement.proxiedCompanyId,
+                proxyCompanyReplacement.proxyCompanyId,
+                correlationId,
+            )
             if (proxyCompanyReplacement.decision == ProxyCompanyReplacementDecision.REJECTED) {
                 // A rejected proxy is never added to the portfolio, so it only has to be an existing company.
                 isCompanyIdValid(proxyCompanyReplacement.proxyCompanyId, correlationId)
             } else {
                 validateProxyCompanyIsInPortfolio(proxyCompanyReplacement.proxyCompanyId, validCompanyIds, correlationId)
+            }
+        }
+
+        private fun validateNoDuplicateProxiedCompanies(
+            proxiedCompanyIds: List<String>,
+            correlationId: String,
+        ) {
+            val duplicateProxiedCompanyIds =
+                proxiedCompanyIds
+                    .groupingBy { it }
+                    .eachCount()
+                    .filter { it.value > 1 }
+                    .keys
+            if (duplicateProxiedCompanyIds.isNotEmpty()) {
+                throw ConflictApiException(
+                    message = "Conflicting input detected.",
+                    summary =
+                        "Conflicting input detected: the following companies are proxied by more than one entry: " +
+                            "$duplicateProxiedCompanyIds. CorrelationId: $correlationId",
+                )
+            }
+        }
+
+        private fun validateCompanyDoesNotProxyItself(
+            proxiedCompanyId: String,
+            proxyCompanyId: String,
+            correlationId: String,
+        ) {
+            if (proxyCompanyId == proxiedCompanyId) {
+                throw ConflictApiException(
+                    message = "Conflicting input detected.",
+                    summary =
+                        "Conflicting input detected: company $proxyCompanyId cannot proxy itself. " +
+                            "CorrelationId: $correlationId",
+                )
             }
         }
 

@@ -8,6 +8,7 @@ import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalanduserservice.exceptions.PortfolioNotFoundApiException
 import org.dataland.datalanduserservice.model.BasePortfolio
 import org.dataland.datalanduserservice.model.PortfolioUpload
+import org.dataland.datalanduserservice.model.ProxyCompanyReplacement
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacementUpload
 import org.dataland.datalanduserservice.model.enums.NotificationFrequency
@@ -30,6 +31,8 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.reset
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContext
@@ -315,6 +318,65 @@ class ValidatorTest {
                 dummyCorrelationId,
             )
         }
+    }
+
+    @Test
+    fun `test that replacing a company that is an active proxy throws ResourceNotFoundApiException`() {
+        val portfolio =
+            portfolioWithIdentifiers(validCompanyId, validCompanyId2).copy(
+                proxyCompanyReplacements =
+                    listOf(
+                        ProxyCompanyReplacement(validCompanyId, validCompanyId2, ProxyCompanyReplacementDecision.ACCEPTED_ADD),
+                    ),
+            )
+        assertThrows<ResourceNotFoundApiException> {
+            validator.validateProxyDecisions(
+                portfolio,
+                listOf(
+                    ProxyCompanyReplacementDecisionUpload(
+                        validCompanyId2, "other-company-id", ProxyCompanyReplacementDecision.ACCEPTED_REPLACE,
+                    ),
+                ),
+                dummyCorrelationId,
+            )
+        }
+    }
+
+    @Test
+    fun `test that a stored proxied company that is no longer in the portfolio can be decided again`() {
+        val portfolio =
+            portfolioWithIdentifiers(validCompanyId2).copy(
+                proxyCompanyReplacements =
+                    listOf(
+                        ProxyCompanyReplacement(validCompanyId, validCompanyId2, ProxyCompanyReplacementDecision.ACCEPTED_REPLACE),
+                    ),
+            )
+        assertDoesNotThrow {
+            validator.validateProxyDecisions(
+                portfolio,
+                listOf(
+                    ProxyCompanyReplacementDecisionUpload(
+                        validCompanyId, validCompanyId2, ProxyCompanyReplacementDecision.REJECTED,
+                    ),
+                ),
+                dummyCorrelationId,
+            )
+        }
+    }
+
+    @Test
+    fun `test that the proxy company of a decision is checked for existence exactly once`() {
+        validator.validateProxyDecisions(
+            portfolioWithIdentifiers(validCompanyId),
+            listOf(
+                ProxyCompanyReplacementDecisionUpload(
+                    validCompanyId, validCompanyId2, ProxyCompanyReplacementDecision.ACCEPTED_ADD,
+                ),
+            ),
+            dummyCorrelationId,
+        )
+        verify(mockCompanyDataController, times(1)).isCompanyIdValid(validCompanyId2)
+        verify(mockCompanyDataController, times(0)).isCompanyIdValid(validCompanyId)
     }
 
     @Test
