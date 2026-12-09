@@ -1946,7 +1946,7 @@
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
     "secret" : "${DATALAND_MCP_CLIENT_SECRET}",
-    "redirectUris" : [ "https://mcp.dataland.com/auth/callback", "https://80-158-2-229.sslip.io/auth/callback" ],
+    "redirectUris" : [ "https://mcp.dataland.com/auth/callback" ],
     "webOrigins" : [ ],
     "notBefore" : 0,
     "bearerOnly" : false,
