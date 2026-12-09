@@ -13,6 +13,7 @@ import org.dataland.keycloakAdapter.auth.DatalandAuthentication
 import org.dataland.keycloakAdapter.auth.DatalandRealmRole
 import org.dataland.keycloakAdapter.utils.AuthenticationMock
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -307,6 +308,59 @@ class PortfolioServiceTest {
             ),
             decisionsByProxiedId,
         )
+    }
+
+    private fun storedPortfolioWithReplacements() =
+        dummyPortfolio.copy(
+            identifiers = setOf("proxy-kept", "other"),
+            proxyCompanyReplacements =
+                listOf(
+                    ProxyCompanyReplacement("proxied-1", "proxy-kept", ProxyCompanyReplacementDecision.ACCEPTED_ADD),
+                    ProxyCompanyReplacement("proxied-2", "proxy-gone", ProxyCompanyReplacementDecision.ACCEPTED_REPLACE),
+                    ProxyCompanyReplacement("proxied-3", "proxy-gone", ProxyCompanyReplacementDecision.REJECTED),
+                    ProxyCompanyReplacement("proxied-4", "proxy-kept", null),
+                    ProxyCompanyReplacement("proxied-5", "proxy-gone", null),
+                ),
+        )
+
+    @Test
+    fun `test that stored replacements are kept on replace if requested, but active ones without proxy are dropped`() {
+        val portfolioEntityCaptor = argumentCaptor<PortfolioEntity>()
+        doReturn(storedPortfolioWithReplacements().toPortfolioEntity())
+            .whenever(mockPortfolioRepository)
+            .getPortfolioByPortfolioId(UUID.fromString(dummyPortfolio.portfolioId))
+
+        portfolioService.replacePortfolio(
+            dummyPortfolio.portfolioId,
+            dummyPortfolio2.copy(identifiers = setOf("proxy-kept", "other", "new-company"), proxyCompanyReplacements = null),
+            dummyCorrelationId,
+            keepStoredProxyCompanyReplacements = true,
+        )
+
+        verify(mockPortfolioRepository).save(portfolioEntityCaptor.capture())
+        assertEquals(
+            setOf("proxied-1", "proxied-3", "proxied-4"),
+            portfolioEntityCaptor.firstValue.proxyCompanyReplacements
+                .map { it.proxiedCompanyId }
+                .toSet(),
+        )
+    }
+
+    @Test
+    fun `test that stored replacements are replaced on replace if not requested to keep them`() {
+        val portfolioEntityCaptor = argumentCaptor<PortfolioEntity>()
+        doReturn(storedPortfolioWithReplacements().toPortfolioEntity())
+            .whenever(mockPortfolioRepository)
+            .getPortfolioByPortfolioId(UUID.fromString(dummyPortfolio.portfolioId))
+
+        portfolioService.replacePortfolio(
+            dummyPortfolio.portfolioId,
+            dummyPortfolio2.copy(proxyCompanyReplacements = null),
+            dummyCorrelationId,
+        )
+
+        verify(mockPortfolioRepository).save(portfolioEntityCaptor.capture())
+        assertTrue(portfolioEntityCaptor.firstValue.proxyCompanyReplacements.isEmpty())
     }
 
     @Test

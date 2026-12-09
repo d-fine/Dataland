@@ -169,6 +169,41 @@ class PortfolioProxyDecisionIntegrationTest
         }
 
         @Test
+        fun `a put without proxy replacements keeps the stored decisions and an empty list clears them`() {
+            val portfolioId = createPortfolio().portfolioId
+            getModifyAndReplace(portfolioId)
+            entityManager.flush()
+            entityManager.clear()
+            val stored = portfolioService.getPortfolio(portfolioId, correlationId)
+
+            portfolioService.replacePortfolio(
+                portfolioId,
+                stored.copy(identifiers = stored.identifiers + "new-company", proxyCompanyReplacements = null),
+                correlationId,
+                keepStoredProxyCompanyReplacements = true,
+            )
+            entityManager.flush()
+            entityManager.clear()
+
+            val reloaded = portfolioService.getPortfolio(portfolioId, correlationId)
+            assertTrue("new-company" in reloaded.identifiers)
+            assertEquals(
+                mapOf(
+                    proxiedReplaceId to ProxyCompanyReplacementDecision.ACCEPTED_REPLACE,
+                    proxiedAddId to ProxyCompanyReplacementDecision.ACCEPTED_ADD,
+                    proxiedRejectedId to ProxyCompanyReplacementDecision.REJECTED,
+                ),
+                reloaded.proxyCompanyReplacements?.associate { it.proxiedCompanyId to it.decision },
+            )
+            assertEquals(3, reloaded.proxyCompanyReplacements?.size)
+
+            portfolioService.replacePortfolio(portfolioId, reloaded.copy(proxyCompanyReplacements = null), correlationId)
+            entityManager.flush()
+            entityManager.clear()
+            assertNull(portfolioService.getPortfolio(portfolioId, correlationId).proxyCompanyReplacements)
+        }
+
+        @Test
         fun `rejected replacements are not part of the enriched portfolio`() {
             val portfolioId = createPortfolio().portfolioId
             getModifyAndReplace(portfolioId)

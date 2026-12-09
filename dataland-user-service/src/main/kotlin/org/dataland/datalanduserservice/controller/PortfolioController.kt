@@ -96,6 +96,7 @@ class PortfolioController
                     portfolioId,
                     BasePortfolio(portfolioUpload),
                     correlationId,
+                    keepStoredProxyCompanyReplacements = portfolioUpload.proxyCompanyReplacements == null,
                 ),
             )
         }
