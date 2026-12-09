@@ -20,13 +20,13 @@ data class ProxyCompanyReplacementDecisionUpload(
     val proxiedCompanyId: String,
     @field:JsonProperty(required = true)
     @field:Schema(
-        description = UserServiceOpenApiDescriptionsAndExamples.SUGGESTED_PROXY_COMPANY_ID_DESCRIPTION,
+        description = UserServiceOpenApiDescriptionsAndExamples.PROXY_COMPANY_ID_DESCRIPTION,
         example = GeneralOpenApiDescriptionsAndExamples.COMPANY_ID_EXAMPLE,
     )
     val proxyCompanyId: String,
     @field:JsonProperty(required = true)
     @field:Schema(
-        description = UserServiceOpenApiDescriptionsAndExamples.PROXY_COMPANY_REPLACEMENT_DECISION_REQUIRED_DESCRIPTION,
+        description = UserServiceOpenApiDescriptionsAndExamples.PROXY_COMPANY_REPLACEMENT_DECISION_DESCRIPTION,
     )
     val decision: ProxyCompanyReplacementDecision,
 )
