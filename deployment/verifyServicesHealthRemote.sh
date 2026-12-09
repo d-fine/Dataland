@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Verifies that all Dataland services of the deployed environment report to be healthy.
-# Spring services must answer /actuator/health with HTTP 200 and a top-level "status":"UP". Unlike /actuator/health/ping
+# Verifies that Dataland services of the deployed environment report to be healthy.
+# Spring services must answer /actuator/health with HTTP 200 and a top-level "status":"UP".
 # this also includes the database and RabbitMQ health indicators.
 set -euo pipefail
 
