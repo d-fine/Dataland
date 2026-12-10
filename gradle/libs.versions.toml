@@ -35,8 +35,8 @@ tika = "4.3.0"
 poi = "5.5.1"
 jodconverter = "5.1.1"
 openai-java = "4.39.1"
-spring-boot = "4.2.0"
-spring-framework = "7.1.0"
+spring-boot = "4.1.2"
+spring-framework = "7.0.10"
 springdoc = "3.2.1"
 detekt = "2.0.0-alpha.6"
 bouncy-castle = "1.70"
@@ -103,7 +103,7 @@ spring-security-crypto = { module = "org.springframework.security:spring-securit
 spring-security-web = { module = "org.springframework.security:spring-security-web" }
 
 # Spring-related
-spring-cloud-function-context = { group = "org.springframework.cloud", name = "spring-cloud-function-context", version = "5.1.0" }
+spring-cloud-function-context = { group = "org.springframework.cloud", name = "spring-cloud-function-context", version = "5.0.5" }
 springdoc-openapi-ui = { group = "org.springdoc", name = "springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
 springdoc-openapi-api = { group = "org.springdoc", name = "springdoc-openapi-starter-webmvc-api", version.ref = "springdoc" }
 spring-context = { group = "org.springframework", name = "spring-context", version.ref = "spring-framework" }
@@ -122,7 +122,7 @@ moshi-adapters = { group = "com.squareup.moshi", name = "moshi-adapters", versio
 
 # Jakarta
 jakarta-servlet-api = { group = "jakarta.servlet", name = "jakarta.servlet-api", version = "6.1.0" }
-jakarta-persistence-api = { group = "jakarta.persistence", name = "jakarta.persistence-api", version = "3.2.0-B02" }
+jakarta-persistence-api = { group = "jakarta.persistence", name = "jakarta.persistence-api", version = "3.2.0" }
 
 # Bouncy Castle
 bcpkix-jdk15on = { group = "org.bouncycastle", name = "bcpkix-jdk15on", version.ref = "bouncy-castle" }
