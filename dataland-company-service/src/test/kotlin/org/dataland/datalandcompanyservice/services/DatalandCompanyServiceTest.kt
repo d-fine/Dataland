@@ -5,6 +5,7 @@ import org.dataland.datalandbackend.openApiClient.infrastructure.ClientException
 import org.dataland.datalandbackend.openApiClient.model.CompanyId
 import org.dataland.datalandbackend.openApiClient.model.CompanyIdAndName
 import org.dataland.datalandbackend.openApiClient.model.CompanyInformation
+import org.dataland.datalandbackend.openApiClient.model.CompanyInformationPatch
 import org.dataland.datalandbackend.openApiClient.model.IdentifierType
 import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalandcompanyservice.model.DatalandCompanyCandidate
@@ -165,5 +166,83 @@ class DatalandCompanyServiceTest {
     fun `other client errors during the company search are not swallowed`() {
         doThrow(forbidden).whenever(mockCompanyDataControllerApi).getCompaniesBySearchString("Parent", 5)
         assertThrows<ClientException> { datalandCompanyService.searchCompaniesByName("Parent", 5) }
+    }
+
+    @Test
+    fun `a company is retrieved for enrichment with blank fiscal year end and sector treated as missing`() {
+        doReturn(
+            CompanyInformation(
+                companyName = "Some Company",
+                headquarters = "Berlin",
+                identifiers = mapOf("Lei" to listOf("SOMELEI"), "Isin" to emptyList()),
+                countryCode = "DE",
+                fiscalYearEnd = " ",
+                sector = "",
+            ),
+        ).whenever(mockCompanyDataControllerApi).getCompanyInfo(companyId)
+
+        val company = datalandCompanyService.getCompanyForEnrichment(companyId)
+
+        assertEquals("Some Company", company.companyName)
+        assertEquals(mapOf("Lei" to listOf("SOMELEI")), company.identifiers)
+        assertTrue(company.isFiscalYearEndMissing)
+        assertTrue(company.isSectorMissing)
+    }
+
+    @Test
+    fun `a company is retrieved for enrichment with its existing fiscal year end and sector`() {
+        doReturn(
+            CompanyInformation(
+                "Some Company",
+                "Berlin",
+                emptyMap(),
+                "DE",
+                fiscalYearEnd = "31-Dec",
+                sector = "Energy",
+            ),
+        ).whenever(mockCompanyDataControllerApi).getCompanyInfo(companyId)
+
+        val company = datalandCompanyService.getCompanyForEnrichment(companyId)
+
+        assertEquals("31-Dec", company.fiscalYearEnd)
+        assertEquals("Energy", company.sector)
+        assertFalse(company.isFiscalYearEndMissing)
+        assertFalse(company.isSectorMissing)
+    }
+
+    @Test
+    fun `retrieving an unknown company for enrichment throws a not found exception`() {
+        doThrow(notFound).whenever(mockCompanyDataControllerApi).getCompanyInfo(companyId)
+
+        assertThrows<ResourceNotFoundApiException> { datalandCompanyService.getCompanyForEnrichment(companyId) }
+    }
+
+    @Test
+    fun `patching only sends the given fields`() {
+        datalandCompanyService.patchFiscalYearEndAndSector(companyId, "31-Mar", null)
+
+        verify(mockCompanyDataControllerApi).patchCompanyById(companyId, CompanyInformationPatch(fiscalYearEnd = "31-Mar"))
+    }
+
+    @Test
+    fun `patching both fields sends both values`() {
+        datalandCompanyService.patchFiscalYearEndAndSector(companyId, "31-Mar", "Utilities")
+
+        verify(mockCompanyDataControllerApi)
+            .patchCompanyById(companyId, CompanyInformationPatch(fiscalYearEnd = "31-Mar", sector = "Utilities"))
+    }
+
+    @Test
+    fun `patching without values does not call the backend`() {
+        datalandCompanyService.patchFiscalYearEndAndSector(companyId, null, null)
+
+        verify(mockCompanyDataControllerApi, never()).patchCompanyById(any(), any())
+    }
+
+    @Test
+    fun `errors while patching are propagated`() {
+        doThrow(forbidden).whenever(mockCompanyDataControllerApi).patchCompanyById(any(), any())
+
+        assertThrows<ClientException> { datalandCompanyService.patchFiscalYearEndAndSector(companyId, null, "Energy") }
     }
 }

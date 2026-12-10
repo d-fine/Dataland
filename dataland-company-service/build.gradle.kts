@@ -35,6 +35,7 @@ configurations.all {
 dependencies {
     implementation(project(":dataland-backend-utils"))
     implementation(project(":dataland-keycloak-adapter"))
+    implementation(project(":dataland-message-queue-utils"))
     implementation(libs.springdoc.openapi.api)
     implementation(libs.moshi.kotlin)
     implementation(libs.okhttp)
@@ -49,6 +50,7 @@ dependencies {
     implementation(Spring.boot.actuator)
     implementation(Spring.boot.validation)
     implementation(Spring.boot.security)
+    implementation(Spring.boot.amqp)
     implementation(libs.spring.boot.starter.aspectj)
     implementation(libs.jackson.module.kotlin)
     implementation(libs.openai.java)
@@ -118,16 +120,48 @@ tasks.register("generateBackendClient", org.openapitools.generator.gradle.plugin
     )
 }
 
+tasks.register("generateUserServiceClient", org.openapitools.generator.gradle.plugin.tasks.GenerateTask::class) {
+    description = "Task to generate clients for the user service."
+    group = "clients"
+    val userServiceClientDestinationPackage = "org.dataland.userService.openApiClient"
+    inputSpec.set(project.file("${project.rootDir}/dataland-user-service/userServiceOpenApi.json").path)
+    outputDir.set(
+        layout.buildDirectory
+            .dir("clients/user-service")
+            .get()
+            .toString(),
+    )
+    packageName.set(userServiceClientDestinationPackage)
+    modelPackage.set("$userServiceClientDestinationPackage.model")
+    apiPackage.set("$userServiceClientDestinationPackage.api")
+    generatorName.set("kotlin")
+
+    additionalProperties.set(
+        mapOf(
+            "removeEnumValuePrefix" to false,
+        ),
+    )
+    configOptions.set(
+        mapOf(
+            "serializationLibrary" to "jackson",
+            "dateLibrary" to "java21",
+            "useTags" to "true",
+        ),
+    )
+}
+
 tasks.register("generateClients") {
     description = "Task to generate all required clients for the service."
     group = "clients"
     dependsOn("generateBackendClient")
+    dependsOn("generateUserServiceClient")
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
     dependsOn("generateClients")
     dependsOn(":dataland-backend-utils:assemble")
     dependsOn(":dataland-keycloak-adapter:assemble")
+    dependsOn(":dataland-message-queue-utils:assemble")
 }
 tasks.getByName("runKtlintCheckOverMainSourceSet") {
     dependsOn("generateClients")
@@ -137,9 +171,18 @@ tasks.getByName("ktlintMainSourceSetCheck") {
     dependsOn("generateClients")
 }
 
+tasks.getByName("runKtlintFormatOverMainSourceSet") {
+    dependsOn("generateClients")
+}
+
+tasks.getByName("ktlintMainSourceSetFormat") {
+    dependsOn("generateClients")
+}
+
 sourceSets {
     val main by getting
     main.kotlin.srcDir(layout.buildDirectory.dir("clients/backend/src/main/kotlin"))
+    main.kotlin.srcDir(layout.buildDirectory.dir("clients/user-service/src/main/kotlin"))
 }
 
 ktlint {
