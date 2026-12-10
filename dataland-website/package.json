@@ -23,26 +23,26 @@
   "dependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/mdx": "^8.1.6",
-    "@astrojs/sitemap": "^3.7.6",
+    "@astrojs/sitemap": "^3.7.7",
     "@astrojs/vue": "^7.1.6",
     "@dataland/shared-elements": "file:../dataland-sharedElements",
-    "astro": "^7.4.13",
+    "astro": "^7.4.14",
     "typescript": "^6.0.3",
-    "vue": "^3.5.46"
+    "vue": "^3.5.47"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@typescript-eslint/eslint-plugin": "8.73.0",
-    "@typescript-eslint/parser": "8.73.0",
+    "@typescript-eslint/eslint-plugin": "8.75.0",
+    "@typescript-eslint/parser": "8.75.0",
     "@vue/eslint-config-prettier": "10.2.0",
-    "eslint": "10.15.0",
-    "eslint-plugin-astro": "3.2.1",
-    "eslint-plugin-cypress": "7.0.6",
-    "eslint-plugin-vue": "10.12.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-astro": "3.2.3",
+    "eslint-plugin-cypress": "7.2.1",
+    "eslint-plugin-vue": "10.13.0",
     "npm-check-updates": "23.1.1",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "prettier-plugin-astro": "1.1.2",
     "tailwindcss": "4.3.5",
-    "vue-eslint-parser": "10.4.2"
+    "vue-eslint-parser": "10.5.1"
   }
 }
