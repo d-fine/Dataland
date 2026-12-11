@@ -29,7 +29,10 @@ class ConcurrencyLimiterTest {
                     executor.submit {
                         limiter.withPermit {
                             maxRunning.accumulateAndGet(running.incrementAndGet(), ::maxOf)
-                            release.await(timeoutInSeconds, TimeUnit.SECONDS)
+                            assertTrue(
+                                release.await(timeoutInSeconds, TimeUnit.SECONDS),
+                                "The release latch was not counted down in time.",
+                            )
                             running.decrementAndGet()
                         }
                     }
@@ -70,7 +73,10 @@ class ConcurrencyLimiterTest {
                     release.await()
                 }
             }
-        holding.await(timeoutInSeconds, TimeUnit.SECONDS)
+        assertTrue(
+            holding.await(timeoutInSeconds, TimeUnit.SECONDS),
+            "The holder did not acquire the permit in time.",
+        )
         val blockExecuted = AtomicInteger()
         var waiterException: Throwable? = null
         val waiter =
