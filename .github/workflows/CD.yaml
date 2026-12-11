@@ -127,7 +127,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - uses: ./.github/workflows/downloadImageVersions
       - name: Start server and deploy to it (either Preview or Dev)
         run: ./deployment/start_and_deploy_to_server.sh $ENVIRONMENT
