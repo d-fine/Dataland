@@ -4,6 +4,7 @@ import org.dataland.datalandbackendutils.exceptions.InvalidProxySuggestionApiExc
 import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalandbackendutils.model.proxyfinder.ProxySuggestion
 import org.dataland.datalandcompanyservice.model.ProxySearchCompany
+import org.dataland.datalandcompanyservice.model.ProxySearchOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -89,5 +90,40 @@ class ProxyFinderServiceTest {
             .validate(company.companyId, suggestion)
 
         assertThrows<InvalidProxySuggestionApiException> { proxyFinderService.findProxy(company) }
+    }
+
+    @Test
+    fun `a found outcome is validated and returned`() {
+        val outcome = ProxySearchOutcome.Found(suggestion, "Parent AG", "explanation")
+        doReturn(outcome).whenever(mockProvider).research(company)
+
+        assertEquals(outcome, proxyFinderService.research(company))
+        verify(mockValidator).validate(company.companyId, suggestion)
+        verifyNoInteractions(mockDatalandCompanyService)
+    }
+
+    @Test
+    fun `a found outcome with an invalid suggestion is rejected`() {
+        doReturn(ProxySearchOutcome.Found(suggestion, null, "explanation")).whenever(mockProvider).research(company)
+        doThrow(InvalidProxySuggestionApiException("summary", "message"))
+            .whenever(mockValidator)
+            .validate(company.companyId, suggestion)
+
+        assertThrows<InvalidProxySuggestionApiException> { proxyFinderService.research(company) }
+    }
+
+    @Test
+    fun `outcomes without a proxy are returned without validation`() {
+        listOf(
+            ProxySearchOutcome.Self("self"),
+            ProxySearchOutcome.ParentNotOnDataland("Parent AG", "not on Dataland"),
+            ProxySearchOutcome.Ambiguous("ambiguous"),
+            ProxySearchOutcome.Unclear("unclear"),
+        ).forEach { outcome ->
+            doReturn(outcome).whenever(mockProvider).research(company)
+
+            assertEquals(outcome, proxyFinderService.research(company))
+        }
+        verifyNoInteractions(mockValidator)
     }
 }
