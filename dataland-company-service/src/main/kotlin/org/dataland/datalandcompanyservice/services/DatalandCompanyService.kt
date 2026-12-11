@@ -1,9 +1,11 @@
 package org.dataland.datalandcompanyservice.services
 
 import org.dataland.datalandbackend.openApiClient.api.CompanyDataControllerApi
+import org.dataland.datalandbackend.openApiClient.api.CompanyInternalControllerApi
 import org.dataland.datalandbackend.openApiClient.infrastructure.ClientException
 import org.dataland.datalandbackend.openApiClient.model.CompanyInformation
 import org.dataland.datalandbackend.openApiClient.model.CompanyInformationPatch
+import org.dataland.datalandbackend.openApiClient.model.CompanyProxySearchInformation
 import org.dataland.datalandbackend.openApiClient.model.IdentifierType
 import org.dataland.datalandbackendutils.exceptions.COMPANY_NOT_FOUND
 import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
@@ -16,11 +18,20 @@ import org.springframework.stereotype.Service
 
 /**
  * Provides access to the companies stored in the Dataland backend.
+ * Every single backend request is limited by the [BackendCallLimiter], so that parallel proxy searches cannot overload
+ * the backend.
  */
 @Service
 class DatalandCompanyService(
     private val companyDataControllerApi: CompanyDataControllerApi,
+    private val companyInternalControllerApi: CompanyInternalControllerApi,
+    private val backendCallLimiter: BackendCallLimiter,
 ) {
+    companion object {
+        /** The maximum number of company IDs per bulk request, as accepted by the backend. */
+        const val MAX_COMPANY_IDS_PER_BULK_REQUEST = 1000
+    }
+
     // --- Public API ---
 
     /**
@@ -32,18 +43,34 @@ class DatalandCompanyService(
      */
     fun getCompany(companyId: String): ProxySearchCompany {
         val companyInformation = getCompanyInformation(companyId)
-        val parentCompanyLei = companyInformation.parentCompanyLei?.takeIf { it.isNotBlank() }
-        return ProxySearchCompany(
+        val parentCompanyLei = nonBlankLei(companyInformation.parentCompanyLei)
+        return buildProxySearchCompany(
             companyId = companyId,
             companyName = companyInformation.companyName,
-            alternativeNames = companyInformation.companyAlternativeNames.orEmpty(),
-            identifiers = companyInformation.identifiers.filterValues { it.isNotEmpty() },
+            alternativeNames = companyInformation.companyAlternativeNames,
+            identifiers = companyInformation.identifiers,
             countryCode = companyInformation.countryCode,
             headquarters = companyInformation.headquarters,
             parentCompanyLei = parentCompanyLei,
             parentCompany = parentCompanyLei?.let { findCompanyByIdentifier(IdentifierType.Lei.name, it) },
         )
     }
+
+    /**
+     * Retrieves the companies with the given IDs from the backend in bulk, including the Dataland companies of their
+     * parent LEIs. The IDs are requested in chunks of at most [MAX_COMPANY_IDS_PER_BULK_REQUEST], each chunk being a
+     * single backend request.
+     * @param companyIds the Dataland company IDs; duplicates and IDs that are no UUIDs are ignored
+     * @return the found companies by company ID, in the order of the given IDs; unknown companies are not contained
+     */
+    fun getCompanies(companyIds: Collection<String>): Map<String, ProxySearchCompany> =
+        companyIds
+            .filter { ValidationUtils.isUuid(it) }
+            .distinct()
+            .chunked(MAX_COMPANY_IDS_PER_BULK_REQUEST)
+            .flatMap { chunk ->
+                backendCallLimiter.withPermit { companyInternalControllerApi.getProxySearchInformation(chunk) }
+            }.associate { it.companyId to toProxySearchCompany(it) }
 
     /**
      * Checks whether a company with the given ID exists on Dataland.
@@ -53,7 +80,7 @@ class DatalandCompanyService(
     fun companyExists(companyId: String): Boolean {
         if (!ValidationUtils.isUuid(companyId)) return false
         return recoverFromStatus(HttpStatus.NOT_FOUND, { false }) {
-            companyDataControllerApi.isCompanyIdValid(companyId)
+            backendCallLimiter.withPermit { companyDataControllerApi.isCompanyIdValid(companyId) }
             true
         }
     }
@@ -69,8 +96,8 @@ class DatalandCompanyService(
         limit: Int,
     ): List<DatalandCompanyCandidate> =
         recoverFromStatus(HttpStatus.BAD_REQUEST, { emptyList() }) {
-            companyDataControllerApi
-                .getCompaniesBySearchString(name.trim(), limit)
+            backendCallLimiter
+                .withPermit { companyDataControllerApi.getCompaniesBySearchString(name.trim(), limit) }
                 .map { DatalandCompanyCandidate(it.companyId, it.companyName) }
         }
 
@@ -100,7 +127,7 @@ class DatalandCompanyService(
         identifier: String,
     ): String? =
         recoverFromStatus(HttpStatus.NOT_FOUND, { null }) {
-            companyDataControllerApi.getCompanyIdByIdentifier(type, identifier).companyId
+            backendCallLimiter.withPermit { companyDataControllerApi.getCompanyIdByIdentifier(type, identifier) }.companyId
         }
 
     /**
@@ -142,18 +169,64 @@ class DatalandCompanyService(
         sector: String?,
     ) {
         if (fiscalYearEnd == null && sector == null) return
-        companyDataControllerApi.patchCompanyById(
-            companyId,
-            CompanyInformationPatch(fiscalYearEnd = fiscalYearEnd, sector = sector),
-        )
+        backendCallLimiter.withPermit {
+            companyDataControllerApi.patchCompanyById(
+                companyId,
+                CompanyInformationPatch(fiscalYearEnd = fiscalYearEnd, sector = sector),
+            )
+        }
     }
 
     // --- Private helpers ---
 
+    private fun toProxySearchCompany(information: CompanyProxySearchInformation): ProxySearchCompany {
+        val parentCompanyLei = nonBlankLei(information.parentCompanyLei)
+        return buildProxySearchCompany(
+            companyId = information.companyId,
+            companyName = information.companyName,
+            alternativeNames = information.companyAlternativeNames,
+            identifiers = information.identifiers,
+            countryCode = information.countryCode,
+            headquarters = information.headquarters,
+            parentCompanyLei = parentCompanyLei,
+            parentCompany =
+                information.parentCompany
+                    ?.takeIf { parentCompanyLei != null }
+                    ?.let { DatalandCompanyCandidate(it.companyId, it.companyName) },
+        )
+    }
+
+    /**
+     * Builds a [ProxySearchCompany] and applies the normalizations shared by single and bulk retrieval:
+     * missing alternative names become an empty list and identifier types without values are dropped.
+     */
+    @Suppress("LongParameterList")
+    private fun buildProxySearchCompany(
+        companyId: String,
+        companyName: String,
+        alternativeNames: List<String>?,
+        identifiers: Map<String, List<String>>,
+        countryCode: String,
+        headquarters: String,
+        parentCompanyLei: String?,
+        parentCompany: DatalandCompanyCandidate?,
+    ) = ProxySearchCompany(
+        companyId = companyId,
+        companyName = companyName,
+        alternativeNames = alternativeNames.orEmpty(),
+        identifiers = identifiers.filterValues { it.isNotEmpty() },
+        countryCode = countryCode,
+        headquarters = headquarters,
+        parentCompanyLei = parentCompanyLei,
+        parentCompany = parentCompany,
+    )
+
+    private fun nonBlankLei(lei: String?): String? = lei?.takeIf { it.isNotBlank() }
+
     private fun getCompanyInformation(companyId: String): CompanyInformation {
         if (!ValidationUtils.isUuid(companyId)) throw companyNotFound(companyId)
         return recoverFromStatus(HttpStatus.NOT_FOUND, { throw companyNotFound(companyId, it) }) {
-            companyDataControllerApi.getCompanyInfo(companyId)
+            backendCallLimiter.withPermit { companyDataControllerApi.getCompanyInfo(companyId) }
         }
     }
 

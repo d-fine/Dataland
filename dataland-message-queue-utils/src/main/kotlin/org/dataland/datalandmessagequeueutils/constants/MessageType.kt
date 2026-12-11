@@ -23,4 +23,6 @@ object MessageType {
     const val COMPANY_INFORMATION_INCOMPLETE = "company.informationIncomplete"
     const val REQUEST_SET_TO_PROCESSING = "Request set to processing"
     const val REQUEST_SET_TO_WITHDRAWN = "Request set to withdrawn"
+    const val PROXY_SEARCH_BATCH_REQUESTED = "proxySearch.batchRequested"
+    const val PROXY_SEARCH_BATCH_COMPLETED = "proxySearch.batchCompleted"
 }

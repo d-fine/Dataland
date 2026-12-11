@@ -15,6 +15,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.reset
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import java.util.UUID
 
@@ -69,5 +70,24 @@ class ProxyFinderServiceTest {
             .validate(company.companyId, suggestion)
 
         assertThrows<InvalidProxySuggestionApiException> { proxyFinderService.findProxy(company.companyId) }
+    }
+
+    @Test
+    fun `a validated suggestion is returned for a prefetched company without calling the backend`() {
+        doReturn(suggestion).whenever(mockProvider).suggestProxy(company)
+
+        assertEquals(suggestion, proxyFinderService.findProxy(company))
+        verify(mockValidator).validate(company.companyId, suggestion)
+        verifyNoInteractions(mockDatalandCompanyService)
+    }
+
+    @Test
+    fun `an invalid suggestion is not returned for a prefetched company`() {
+        doReturn(suggestion).whenever(mockProvider).suggestProxy(company)
+        doThrow(InvalidProxySuggestionApiException("summary", "message"))
+            .whenever(mockValidator)
+            .validate(company.companyId, suggestion)
+
+        assertThrows<InvalidProxySuggestionApiException> { proxyFinderService.findProxy(company) }
     }
 }

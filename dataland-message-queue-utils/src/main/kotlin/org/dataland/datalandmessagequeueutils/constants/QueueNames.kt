@@ -27,4 +27,6 @@ object QueueNames {
     const val DATA_SOURCING_SERVICE_NON_SOURCEABILITY_QA_DECISION =
         "data-sourcing-service.processNonSourceabilityQaDecision"
     const val COMPANY_SERVICE_COMPANY_INFORMATION_INCOMPLETE = "company-service.enrichIncompleteCompanyInformation"
+    const val COMPANY_SERVICE_PROXY_SEARCH_BATCH = "company-service.processProxySearchBatch"
+    const val USER_SERVICE_PROXY_SEARCH_BATCH_RESULT = "user-service.processProxySearchBatchResult"
 }

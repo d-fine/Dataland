@@ -1,11 +1,13 @@
 package org.dataland.datalandcompanyservice.services
 
 import org.dataland.datalandbackend.openApiClient.api.CompanyDataControllerApi
+import org.dataland.datalandbackend.openApiClient.api.CompanyInternalControllerApi
 import org.dataland.datalandbackend.openApiClient.infrastructure.ClientException
 import org.dataland.datalandbackend.openApiClient.model.CompanyId
 import org.dataland.datalandbackend.openApiClient.model.CompanyIdAndName
 import org.dataland.datalandbackend.openApiClient.model.CompanyInformation
 import org.dataland.datalandbackend.openApiClient.model.CompanyInformationPatch
+import org.dataland.datalandbackend.openApiClient.model.CompanyProxySearchInformation
 import org.dataland.datalandbackend.openApiClient.model.IdentifierType
 import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalandcompanyservice.model.DatalandCompanyCandidate
@@ -22,12 +24,16 @@ import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.reset
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import java.util.UUID
 
 class DatalandCompanyServiceTest {
     private val mockCompanyDataControllerApi = mock<CompanyDataControllerApi>()
+    private val mockCompanyInternalControllerApi = mock<CompanyInternalControllerApi>()
+    private val backendCallLimiter = BackendCallLimiter(1)
     private lateinit var datalandCompanyService: DatalandCompanyService
 
     private val companyId = UUID.randomUUID().toString()
@@ -37,8 +43,114 @@ class DatalandCompanyServiceTest {
 
     @BeforeEach
     fun setup() {
-        reset(mockCompanyDataControllerApi)
-        datalandCompanyService = DatalandCompanyService(mockCompanyDataControllerApi)
+        reset(mockCompanyDataControllerApi, mockCompanyInternalControllerApi)
+        datalandCompanyService =
+            DatalandCompanyService(mockCompanyDataControllerApi, mockCompanyInternalControllerApi, backendCallLimiter)
+    }
+
+    private fun buildProxySearchInformation(
+        companyId: String,
+        parentCompanyLei: String? = null,
+        parentCompany: CompanyIdAndName? = null,
+    ) = CompanyProxySearchInformation(
+        companyId = companyId,
+        companyName = "Company $companyId",
+        companyAlternativeNames = listOf("Alternative $companyId"),
+        identifiers = mapOf("Lei" to listOf("LEI-$companyId"), "Duns" to emptyList()),
+        countryCode = "DE",
+        headquarters = "Berlin",
+        parentCompanyLei = parentCompanyLei,
+        parentCompany = parentCompany,
+    )
+
+    @Test
+    fun `companies are retrieved in bulk with their Dataland data and parent company`() {
+        val parentCompanyId = UUID.randomUUID().toString()
+        doReturn(
+            listOf(
+                buildProxySearchInformation(companyId, "PARENTLEI", CompanyIdAndName(parentCompanyId, "Parent AG")),
+            ),
+        ).whenever(mockCompanyInternalControllerApi).getProxySearchInformation(listOf(companyId))
+
+        val company = datalandCompanyService.getCompanies(listOf(companyId)).getValue(companyId)
+
+        assertEquals("Company $companyId", company.companyName)
+        assertEquals(listOf("Alternative $companyId"), company.alternativeNames)
+        assertEquals(mapOf("Lei" to listOf("LEI-$companyId")), company.identifiers)
+        assertEquals("DE", company.countryCode)
+        assertEquals("Berlin", company.headquarters)
+        assertEquals("PARENTLEI", company.parentCompanyLei)
+        assertEquals(DatalandCompanyCandidate(parentCompanyId, "Parent AG"), company.parentCompany)
+        verifyNoInteractions(mockCompanyDataControllerApi)
+    }
+
+    @Test
+    fun `bulk retrieval keeps a parent LEI that is not on Dataland and treats a blank parent LEI as missing`() {
+        val blankParentCompanyId = UUID.randomUUID().toString()
+        doReturn(
+            listOf(
+                buildProxySearchInformation(companyId, "UNKNOWNLEI"),
+                buildProxySearchInformation(
+                    blankParentCompanyId,
+                    " ",
+                    CompanyIdAndName(UUID.randomUUID().toString(), "Ignored"),
+                ),
+            ),
+        ).whenever(mockCompanyInternalControllerApi).getProxySearchInformation(listOf(companyId, blankParentCompanyId))
+
+        val companies = datalandCompanyService.getCompanies(listOf(companyId, blankParentCompanyId))
+
+        assertEquals("UNKNOWNLEI", companies.getValue(companyId).parentCompanyLei)
+        assertNull(companies.getValue(companyId).parentCompany)
+        assertNull(companies.getValue(blankParentCompanyId).parentCompanyLei)
+        assertNull(companies.getValue(blankParentCompanyId).parentCompany)
+    }
+
+    @Test
+    fun `bulk retrieval requests chunks, ignores duplicates and invalid IDs and omits unknown companies`() {
+        val companyIds = List(DatalandCompanyService.MAX_COMPANY_IDS_PER_BULK_REQUEST + 1) { UUID.randomUUID().toString() }
+        val firstChunk = companyIds.take(DatalandCompanyService.MAX_COMPANY_IDS_PER_BULK_REQUEST)
+        val secondChunk = companyIds.drop(DatalandCompanyService.MAX_COMPANY_IDS_PER_BULK_REQUEST)
+        doReturn(listOf(buildProxySearchInformation(firstChunk.last()), buildProxySearchInformation(firstChunk.first())))
+            .whenever(mockCompanyInternalControllerApi)
+            .getProxySearchInformation(firstChunk)
+        doReturn(listOf(buildProxySearchInformation(secondChunk.single())))
+            .whenever(mockCompanyInternalControllerApi)
+            .getProxySearchInformation(secondChunk)
+
+        val companies = datalandCompanyService.getCompanies(companyIds + companyIds.first() + "not-a-uuid")
+
+        assertEquals(listOf(firstChunk.last(), firstChunk.first(), secondChunk.single()), companies.keys.toList())
+        verify(mockCompanyInternalControllerApi, times(2)).getProxySearchInformation(any())
+        assertEquals(1, backendCallLimiter.availablePermits)
+    }
+
+    @Test
+    fun `bulk retrieval without valid company IDs does not call the backend`() {
+        assertTrue(datalandCompanyService.getCompanies(listOf("not-a-uuid")).isEmpty())
+        assertTrue(datalandCompanyService.getCompanies(emptyList()).isEmpty())
+        verifyNoInteractions(mockCompanyInternalControllerApi)
+    }
+
+    @Test
+    fun `failures of the bulk retrieval are propagated and release the backend permit`() {
+        doThrow(forbidden).whenever(mockCompanyInternalControllerApi).getProxySearchInformation(any())
+
+        assertThrows<ClientException> { datalandCompanyService.getCompanies(listOf(companyId)) }
+        assertEquals(1, backendCallLimiter.availablePermits)
+    }
+
+    @Test
+    fun `the backend permit is released after successful and failed backend requests`() {
+        doReturn(CompanyInformation("Some Company", "Berlin", emptyMap(), "DE"))
+            .whenever(mockCompanyDataControllerApi)
+            .getCompanyInfo(companyId)
+        doThrow(forbidden).whenever(mockCompanyDataControllerApi).isCompanyIdValid(companyId)
+
+        datalandCompanyService.getCompany(companyId)
+        assertThrows<ClientException> { datalandCompanyService.companyExists(companyId) }
+
+        assertEquals(1, backendCallLimiter.availablePermits)
     }
 
     @Test
