@@ -16,10 +16,13 @@ import org.springframework.stereotype.Service
 
 /**
  * Provides access to the companies stored in the Dataland backend.
+ * Every single backend request is limited by the [BackendCallLimiter], so that parallel proxy searches cannot overload
+ * the backend.
  */
 @Service
 class DatalandCompanyService(
     private val companyDataControllerApi: CompanyDataControllerApi,
+    private val backendCallLimiter: BackendCallLimiter,
 ) {
     // --- Public API ---
 
@@ -53,7 +56,7 @@ class DatalandCompanyService(
     fun companyExists(companyId: String): Boolean {
         if (!ValidationUtils.isUuid(companyId)) return false
         return recoverFromStatus(HttpStatus.NOT_FOUND, { false }) {
-            companyDataControllerApi.isCompanyIdValid(companyId)
+            backendCallLimiter.withPermit { companyDataControllerApi.isCompanyIdValid(companyId) }
             true
         }
     }
@@ -69,8 +72,8 @@ class DatalandCompanyService(
         limit: Int,
     ): List<DatalandCompanyCandidate> =
         recoverFromStatus(HttpStatus.BAD_REQUEST, { emptyList() }) {
-            companyDataControllerApi
-                .getCompaniesBySearchString(name.trim(), limit)
+            backendCallLimiter
+                .withPermit { companyDataControllerApi.getCompaniesBySearchString(name.trim(), limit) }
                 .map { DatalandCompanyCandidate(it.companyId, it.companyName) }
         }
 
@@ -100,7 +103,7 @@ class DatalandCompanyService(
         identifier: String,
     ): String? =
         recoverFromStatus(HttpStatus.NOT_FOUND, { null }) {
-            companyDataControllerApi.getCompanyIdByIdentifier(type, identifier).companyId
+            backendCallLimiter.withPermit { companyDataControllerApi.getCompanyIdByIdentifier(type, identifier) }.companyId
         }
 
     /**
@@ -142,10 +145,12 @@ class DatalandCompanyService(
         sector: String?,
     ) {
         if (fiscalYearEnd == null && sector == null) return
-        companyDataControllerApi.patchCompanyById(
-            companyId,
-            CompanyInformationPatch(fiscalYearEnd = fiscalYearEnd, sector = sector),
-        )
+        backendCallLimiter.withPermit {
+            companyDataControllerApi.patchCompanyById(
+                companyId,
+                CompanyInformationPatch(fiscalYearEnd = fiscalYearEnd, sector = sector),
+            )
+        }
     }
 
     // --- Private helpers ---
@@ -153,7 +158,7 @@ class DatalandCompanyService(
     private fun getCompanyInformation(companyId: String): CompanyInformation {
         if (!ValidationUtils.isUuid(companyId)) throw companyNotFound(companyId)
         return recoverFromStatus(HttpStatus.NOT_FOUND, { throw companyNotFound(companyId, it) }) {
-            companyDataControllerApi.getCompanyInfo(companyId)
+            backendCallLimiter.withPermit { companyDataControllerApi.getCompanyInfo(companyId) }
         }
     }
 

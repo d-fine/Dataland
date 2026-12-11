@@ -28,6 +28,7 @@ import java.util.UUID
 
 class DatalandCompanyServiceTest {
     private val mockCompanyDataControllerApi = mock<CompanyDataControllerApi>()
+    private val backendCallLimiter = BackendCallLimiter(1)
     private lateinit var datalandCompanyService: DatalandCompanyService
 
     private val companyId = UUID.randomUUID().toString()
@@ -38,7 +39,20 @@ class DatalandCompanyServiceTest {
     @BeforeEach
     fun setup() {
         reset(mockCompanyDataControllerApi)
-        datalandCompanyService = DatalandCompanyService(mockCompanyDataControllerApi)
+        datalandCompanyService = DatalandCompanyService(mockCompanyDataControllerApi, backendCallLimiter)
+    }
+
+    @Test
+    fun `the backend permit is released after successful and failed backend requests`() {
+        doReturn(CompanyInformation("Some Company", "Berlin", emptyMap(), "DE"))
+            .whenever(mockCompanyDataControllerApi)
+            .getCompanyInfo(companyId)
+        doThrow(forbidden).whenever(mockCompanyDataControllerApi).isCompanyIdValid(companyId)
+
+        datalandCompanyService.getCompany(companyId)
+        assertThrows<ClientException> { datalandCompanyService.companyExists(companyId) }
+
+        assertEquals(1, backendCallLimiter.availablePermits)
     }
 
     @Test
