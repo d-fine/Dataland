@@ -190,6 +190,18 @@ interface StoredCompanyRepository : JpaRepository<StoredCompanyEntity, String> {
     fun fetchCompanyAssociatedByDataland(storedCompany: StoredCompanyEntity): StoredCompanyEntity
 
     /**
+     * Retrieves the companies with the given IDs including their alternative company names in a single query.
+     * Unknown company IDs are ignored.
+     */
+    @Query(
+        "SELECT DISTINCT company FROM StoredCompanyEntity company " +
+            "LEFT JOIN FETCH company.companyAlternativeNames WHERE company.companyId IN :companyIds",
+    )
+    fun fetchCompaniesWithAlternativeNamesByIds(
+        @Param("companyIds") companyIds: Collection<String>,
+    ): List<StoredCompanyEntity>
+
+    /**
      * Retrieves all the teaser companies
      */
     fun getAllByIsTeaserCompanyIsTrue(): List<StoredCompanyEntity>

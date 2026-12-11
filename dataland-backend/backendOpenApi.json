@@ -987,6 +987,85 @@
         ]
       }
     },
+    "/internal/companies/proxy-search-information": {
+      "post": {
+        "tags": [
+          "company-internal-controller"
+        ],
+        "summary": "Retrieve the information needed for proxy searches of multiple companies.",
+        "description": "For each known company ID, the company information and the Dataland company of its parent company LEI are returned. Unknown company IDs are omitted. At most 1000 company IDs may be requested at once.",
+        "operationId": "getProxySearchInformation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved the company information.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyProxySearchInformation"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Too many company IDs were requested.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyProxySearchInformation"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "default-oauth": []
+          },
+          {
+            "default-bearer-auth": []
+          }
+        ]
+      }
+    },
     "/internal/cached/public/get-batch": {
       "post": {
         "tags": [
@@ -8533,6 +8612,105 @@
           },
           "lei": {
             "type": "string"
+          }
+        }
+      },
+      "CompanyIdAndName": {
+        "required": [
+          "companyId",
+          "companyName"
+        ],
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "description": "The unique identifier under which a company can be found on Dataland.",
+            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "companyName": {
+            "type": "string",
+            "description": "The official name of the company.",
+            "example": "ABC Corporation"
+          }
+        }
+      },
+      "CompanyProxySearchInformation": {
+        "required": [
+          "companyAlternativeNames",
+          "companyId",
+          "companyName",
+          "countryCode",
+          "headquarters",
+          "identifiers"
+        ],
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "description": "The unique identifier under which a company can be found on Dataland.",
+            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "companyName": {
+            "type": "string",
+            "description": "The official name of the company.",
+            "example": "ABC Corporation"
+          },
+          "companyAlternativeNames": {
+            "type": "array",
+            "description": "Any alternative names or abbreviations the company might be known by.",
+            "example": [
+              "ABC Corp."
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "identifiers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "description": "Unique identifiers associated with the company, such as LEI, PermId, ... ISINs are not included.",
+              "example": {
+                "Lei": [
+                  "5493001KJX4BT0IHAG73"
+                ]
+              },
+              "items": {
+                "type": "string",
+                "description": "Unique identifiers associated with the company, such as LEI, PermId, ... ISINs are not included.",
+                "example": "{\"Lei\":[\"5493001KJX4BT0IHAG73\"]}"
+              }
+            },
+            "description": "Unique identifiers associated with the company, such as LEI, PermId, ... ISINs are not included.",
+            "example": {
+              "Lei": [
+                "5493001KJX4BT0IHAG73"
+              ]
+            }
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "The ISO 3166-1 alpha-2 code representing the country of origin.",
+            "example": "DE"
+          },
+          "headquarters": {
+            "type": "string",
+            "description": "The city where the registered office of the company is located.",
+            "example": "Berlin"
+          },
+          "parentCompanyLei": {
+            "type": "string",
+            "description": "The LEI of the parent company if it exists.",
+            "nullable": true,
+            "example": "5493001KJX4BT0IHAG73"
+          },
+          "parentCompany": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CompanyIdAndName"
+              }
+            ]
           }
         }
       },
@@ -21157,25 +21335,6 @@
           "numberOfProvidedReportingPeriods": {
             "type": "integer",
             "format": "int64"
-          }
-        }
-      },
-      "CompanyIdAndName": {
-        "required": [
-          "companyId",
-          "companyName"
-        ],
-        "type": "object",
-        "properties": {
-          "companyId": {
-            "type": "string",
-            "description": "The unique identifier under which a company can be found on Dataland.",
-            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
-          },
-          "companyName": {
-            "type": "string",
-            "description": "The official name of the company.",
-            "example": "ABC Corporation"
           }
         }
       },
