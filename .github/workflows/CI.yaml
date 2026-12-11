@@ -109,7 +109,7 @@ jobs:
       - name: Execute framework-toolbox to list all frameworks
         id: listFrameworks
         run: |
-          ./testing/retry_on_transient_network_errors.sh ./gradlew dataland-framework-toolbox:runCreateFrameworkList --no-daemon --stacktrace
+          ./gradlew dataland-framework-toolbox:runCreateFrameworkList --no-daemon --stacktrace
           echo "frameworkList=$(<./dataland-framework-toolbox/build/framework-list.json)" >> "$GITHUB_OUTPUT"
       - name: Upload JaCoCo Exec Results
         if: always()
@@ -147,7 +147,7 @@ jobs:
           java-version: 21
           cache: gradle
       - name: Build framework '${{ matrix.framework }}'
-        run: ./testing/retry_on_transient_network_errors.sh ./gradlew dataland-framework-toolbox:runCoverage --args='${{ matrix.framework }}' --no-daemon --stacktrace
+        run: ./gradlew dataland-framework-toolbox:runCoverage --args='${{ matrix.framework }}' --no-daemon --stacktrace
       - name: Verify that there are no changed (git-tracked) files
         run: ./testing/verify_that_no_git_tracked_files_changed.sh
       - run: mv ./dataland-framework-toolbox/build/jacoco/runCoverage.exec ./dataland-framework-toolbox/build/jacoco/runCoverage-${{ matrix.framework }}.exec
@@ -212,7 +212,7 @@ jobs:
           java-version: 21
           cache: gradle
       - name: assemble project
-        run: ./testing/retry_on_transient_network_errors.sh ./gradlew assemble --no-daemon --stacktrace
+        run: ./gradlew assemble --no-daemon --stacktrace
       - name: Execute linting and detekt
         run: ./gradlew ktlintCheck detekt --no-daemon --stacktrace
         if: always()
