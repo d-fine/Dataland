@@ -12,6 +12,7 @@ import org.dataland.datalanduserservice.model.PortfolioMonitoringPatch
 import org.dataland.datalanduserservice.model.PortfolioSharingPatch
 import org.dataland.datalanduserservice.model.PortfolioUpload
 import org.dataland.datalanduserservice.model.PortfolioUserAccessRight
+import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
 import org.dataland.datalanduserservice.model.SupportRequestData
 import org.dataland.datalanduserservice.service.IncompleteCompanyEventService
 import org.dataland.datalanduserservice.service.MessageQueuePublisherService
@@ -97,12 +98,22 @@ class PortfolioController
                     portfolioId,
                     BasePortfolio(portfolioUpload),
                     correlationId,
+                    keepStoredProxyCompanyReplacements = portfolioUpload.proxyCompanyReplacements == null,
                 )
             incompleteCompanyEventService.publishEventsForIncompleteCompanies(
                 replacedPortfolio.identifiers - previousCompanyIds,
                 correlationId,
             )
             return ResponseEntity.ok(replacedPortfolio)
+        }
+
+        override fun postProxySuggestionDecisions(
+            portfolioId: String,
+            decisions: List<ProxyCompanyReplacementDecisionUpload>,
+        ): ResponseEntity<BasePortfolio> {
+            val correlationId = UUID.randomUUID().toString()
+            validator.validateProxyDecisions(portfolioService.getPortfolio(portfolioId, correlationId), decisions, correlationId)
+            return ResponseEntity.ok(portfolioService.applyProxyDecisions(portfolioId, decisions, correlationId))
         }
 
         override fun deletePortfolio(portfolioId: String): ResponseEntity<Unit> =

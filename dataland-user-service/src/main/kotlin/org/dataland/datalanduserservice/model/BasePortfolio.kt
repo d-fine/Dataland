@@ -7,6 +7,7 @@ import org.dataland.datalandbackendutils.utils.swaggerdocumentation.UserServiceO
 import org.dataland.datalanduserservice.entity.PortfolioEntity
 import org.dataland.datalanduserservice.entity.ProxyCompanyReplacementEmbeddable
 import org.dataland.datalanduserservice.model.enums.NotificationFrequency
+import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.keycloakAdapter.auth.DatalandAuthentication
 import java.time.Instant
 import java.util.UUID
@@ -120,10 +121,9 @@ data class BasePortfolio(
             portfolioUpload.proxyCompanyReplacements
                 ?.map {
                     ProxyCompanyReplacement(
-                        userId = DatalandAuthentication.fromContext().userId,
-                        timestamp = Instant.now().toEpochMilli(),
                         proxiedCompanyId = it.proxiedCompanyId,
                         proxyCompanyId = it.proxyCompanyId,
+                        decision = it.decision,
                     )
                 }?.takeIf { it.isNotEmpty() },
     )
@@ -187,11 +187,44 @@ data class BasePortfolio(
                 (proxyCompanyReplacements ?: emptyList())
                     .map {
                         ProxyCompanyReplacementEmbeddable(
-                            userId = it.userId,
-                            timestamp = it.timestamp,
                             proxiedCompanyId = it.proxiedCompanyId,
                             proxyCompanyId = it.proxyCompanyId,
+                            decision = it.decision,
                         )
                     }.toMutableSet(),
         )
+
+    /**
+     * Returns a copy of this portfolio with the passed proxy decisions applied: ACCEPTED_REPLACE removes the proxied
+     * company and adds the proxy company, ACCEPTED_ADD only adds the proxy company and REJECTED leaves the
+     * identifiers unchanged. Each decision replaces a stored replacement of the same proxied company.
+     */
+    fun withProxyDecisions(decisions: List<ProxyCompanyReplacementDecisionUpload>): BasePortfolio {
+        val updatedIdentifiers = identifiers.toMutableSet()
+        decisions.forEach {
+            when (it.decision) {
+                ProxyCompanyReplacementDecision.ACCEPTED_REPLACE -> {
+                    updatedIdentifiers.remove(it.proxiedCompanyId)
+                    updatedIdentifiers.add(it.proxyCompanyId)
+                }
+
+                ProxyCompanyReplacementDecision.ACCEPTED_ADD -> {
+                    updatedIdentifiers.add(it.proxyCompanyId)
+                }
+
+                ProxyCompanyReplacementDecision.REJECTED -> {
+                    Unit
+                }
+            }
+        }
+        val decidedProxiedCompanyIds = decisions.map { it.proxiedCompanyId }.toSet()
+        val updatedReplacements =
+            (proxyCompanyReplacements ?: emptyList()).filterNot { it.proxiedCompanyId in decidedProxiedCompanyIds } +
+                decisions.map { ProxyCompanyReplacement(it.proxiedCompanyId, it.proxyCompanyId, it.decision) }
+        return copy(
+            identifiers = updatedIdentifiers,
+            proxyCompanyReplacements = updatedReplacements,
+            lastUpdateTimestamp = Instant.now().toEpochMilli(),
+        )
+    }
 }

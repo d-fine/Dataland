@@ -9,8 +9,11 @@ import org.dataland.datalanduserservice.entity.PortfolioEntity
 import org.dataland.datalanduserservice.model.PortfolioMonitoringPatch
 import org.dataland.datalanduserservice.model.PortfolioSharingPatch
 import org.dataland.datalanduserservice.model.PortfolioUpload
+import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
+import org.dataland.datalanduserservice.model.ProxyCompanyReplacementUpload
 import org.dataland.datalanduserservice.model.TimeWindowThreshold
 import org.dataland.datalanduserservice.model.enums.NotificationFrequency
+import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.datalanduserservice.repository.PortfolioRepository
 import org.dataland.datalanduserservice.utils.PortfolioRightsUtilsComponent
 import org.dataland.keycloakAdapter.auth.DatalandJwtAuthentication
@@ -73,6 +76,30 @@ abstract class AbstractPortfolioControllerTest {
                 notificationFrequency = NotificationFrequency.Weekly,
                 timeWindowThreshold = TimeWindowThreshold.Standard,
                 sharedUserIds = emptySet(),
+            ),
+        )
+
+    protected val proxyDecisionRequestBody: String =
+        defaultObjectMapper.writeValueAsString(
+            PortfolioUpload(
+                portfolioName = "Portfolio With Proxy Decisions",
+                identifiers = setOf(dummyCompanyId),
+                isMonitored = false,
+                monitoredFrameworks = emptySet(),
+                notificationFrequency = NotificationFrequency.Weekly,
+                timeWindowThreshold = null,
+                sharedUserIds = emptySet(),
+                proxyCompanyReplacements =
+                    listOf(
+                        ProxyCompanyReplacementUpload("proxiedCompanyId", "rejectedProxyId", ProxyCompanyReplacementDecision.REJECTED),
+                    ),
+            ),
+        )
+
+    protected val proxyDecisionsRequestBody: String =
+        defaultObjectMapper.writeValueAsString(
+            listOf(
+                ProxyCompanyReplacementDecisionUpload(dummyCompanyId, "suggestedProxyId", ProxyCompanyReplacementDecision.ACCEPTED_ADD),
             ),
         )
 
@@ -208,6 +235,20 @@ abstract class AbstractPortfolioControllerTest {
             .perform(
                 MockMvcRequestBuilders
                     .put("/portfolios/$portfolioId/")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(requestBody)
+                    .with(SecurityMockMvcRequestPostProcessors.securityContext(mockSecurityContext)),
+            ).andExpect(statusMatcher)
+    }
+
+    protected fun performPostProxyDecisionsAndExpect(
+        requestBody: String,
+        statusMatcher: ResultMatcher,
+    ) {
+        mockMvc
+            .perform(
+                MockMvcRequestBuilders
+                    .post("/portfolios/$portfolioId/proxy-suggestions/decisions")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(requestBody)
                     .with(SecurityMockMvcRequestPostProcessors.securityContext(mockSecurityContext)),

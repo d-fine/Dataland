@@ -6,6 +6,8 @@ import org.dataland.datalanduserservice.entity.ProxyCompanyReplacementEmbeddable
 import org.dataland.datalanduserservice.exceptions.PortfolioNotFoundApiException
 import org.dataland.datalanduserservice.model.BasePortfolio
 import org.dataland.datalanduserservice.model.BasePortfolioName
+import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
+import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.datalanduserservice.repository.PortfolioRepository
 import org.dataland.keycloakAdapter.auth.DatalandAuthentication
 import org.slf4j.LoggerFactory
@@ -143,13 +145,16 @@ class PortfolioService
         }
 
         /**
-         * Replace an existing portfolio.
+         * Replace an existing portfolio. If keepStoredProxyCompanyReplacements is set, the proxy company replacements
+         * of the passed portfolio are ignored and the stored ones are kept instead: rejected ones always, active ones
+         * only if their proxy company is still part of the new portfolio.
          */
         @Transactional
         fun replacePortfolio(
             portfolioId: String,
             portfolio: BasePortfolio,
             correlationId: String,
+            keepStoredProxyCompanyReplacements: Boolean = false,
         ): BasePortfolio {
             logger.info(
                 "Replace portfolio with portfolioId: $portfolioId for user with userId: ${portfolio.userId}." +
@@ -157,6 +162,14 @@ class PortfolioService
             )
 
             val originalPortfolio = getPortfolio(portfolioId, correlationId)
+            val proxyCompanyReplacements =
+                if (keepStoredProxyCompanyReplacements) {
+                    (originalPortfolio.proxyCompanyReplacements ?: emptyList()).filter {
+                        it.decision == ProxyCompanyReplacementDecision.REJECTED || it.proxyCompanyId in portfolio.identifiers
+                    }
+                } else {
+                    portfolio.proxyCompanyReplacements ?: emptyList()
+                }
 
             val updatedPortfolioEntity =
                 PortfolioEntity(
@@ -172,18 +185,32 @@ class PortfolioService
                     timeWindowThreshold = portfolio.timeWindowThreshold,
                     sharedUserIds = portfolio.sharedUserIds,
                     proxyCompanyReplacements =
-                        (portfolio.proxyCompanyReplacements ?: emptyList())
+                        proxyCompanyReplacements
                             .map {
                                 ProxyCompanyReplacementEmbeddable(
-                                    userId = it.userId,
-                                    timestamp = it.timestamp,
                                     proxiedCompanyId = it.proxiedCompanyId,
                                     proxyCompanyId = it.proxyCompanyId,
+                                    decision = it.decision,
                                 )
                             }.toMutableSet(),
                 )
 
             return portfolioRepository.save(updatedPortfolioEntity).toBasePortfolio()
+        }
+
+        /**
+         * Applies the owner's proxy decisions to the portfolio and stores the resulting portfolio. The decisions must
+         * have been validated beforehand.
+         */
+        @Transactional
+        fun applyProxyDecisions(
+            portfolioId: String,
+            decisions: List<ProxyCompanyReplacementDecisionUpload>,
+            correlationId: String,
+        ): BasePortfolio {
+            logger.info("Apply ${decisions.size} proxy decisions to portfolio $portfolioId. CorrelationId: $correlationId.")
+            val updatedPortfolio = getPortfolio(portfolioId, correlationId).withProxyDecisions(decisions)
+            return replacePortfolio(portfolioId, updatedPortfolio, correlationId)
         }
 
         /**

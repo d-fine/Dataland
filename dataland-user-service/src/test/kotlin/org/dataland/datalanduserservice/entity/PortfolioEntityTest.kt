@@ -35,8 +35,6 @@ class PortfolioEntityTest {
     fun `test that toBasePortfolio converts proxyCompanyReplacements correctly`() {
         val replacement =
             ProxyCompanyReplacementEmbeddable(
-                userId = "user-id",
-                timestamp = 5L,
                 proxiedCompanyId = companyId,
                 proxyCompanyId = proxyCompanyId,
             )
@@ -45,8 +43,6 @@ class PortfolioEntityTest {
 
         assertEquals(1, basePortfolio.proxyCompanyReplacements?.size)
         val convertedReplacement = basePortfolio.proxyCompanyReplacements?.first()
-        assertEquals("user-id", convertedReplacement?.userId)
-        assertEquals(5L, convertedReplacement?.timestamp)
         assertEquals(companyId, convertedReplacement?.proxiedCompanyId)
         assertEquals(proxyCompanyId, convertedReplacement?.proxyCompanyId)
     }
