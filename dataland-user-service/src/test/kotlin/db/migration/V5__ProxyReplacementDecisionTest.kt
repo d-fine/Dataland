@@ -14,7 +14,7 @@ import java.sql.DriverManager
 
 @Suppress("ClassName")
 class V5__ProxyReplacementDecisionTest {
-    private val schema = "migration_v4_test"
+    private val schema = "migration_v5_test"
     private lateinit var connection: Connection
 
     @BeforeEach
