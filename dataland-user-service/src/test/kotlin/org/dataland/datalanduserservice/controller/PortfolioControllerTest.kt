@@ -1,11 +1,14 @@
 package org.dataland.datalanduserservice.controller
 
+import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
+import java.util.UUID
 
 class PortfolioControllerTest : AbstractPortfolioControllerTest() {
     @Test
@@ -154,6 +157,79 @@ class PortfolioControllerTest : AbstractPortfolioControllerTest() {
         doNothing().whenever(companyDataController).isCompanyIdValid(any())
 
         performReplacePortfolioAndExpect(monitoredRequestBody, MockMvcResultMatchers.status().isOk)
+    }
+
+    @Test
+    fun `regular users cannot replace a portfolio they do not own with proxy decisions`() {
+        setMockSecurityContext(dummyUserAuthentication)
+
+        whenever(portfolioRightsUtilsComponent.isUserPortfolioOwner(portfolioId)).thenReturn(false)
+        whenever(
+            portfolioRightsUtilsComponent.mayNonAdminUserManipulatePortfolioMonitoring(any(), eq(false)),
+        ).thenReturn(true)
+        doNothing().whenever(companyDataController).isCompanyIdValid(any())
+
+        performReplacePortfolioAndExpect(proxyDecisionRequestBody, MockMvcResultMatchers.status().isForbidden)
+    }
+
+    @Test
+    fun `regular users can replace their own portfolio with proxy decisions`() {
+        setMockSecurityContext(dummyUserAuthentication)
+
+        whenever(portfolioRightsUtilsComponent.isUserPortfolioOwner(portfolioId)).thenReturn(true)
+        whenever(
+            portfolioRightsUtilsComponent.mayNonAdminUserManipulatePortfolioMonitoring(any(), eq(false)),
+        ).thenReturn(true)
+        doNothing().whenever(companyDataController).isCompanyIdValid(any())
+
+        performReplacePortfolioAndExpect(proxyDecisionRequestBody, MockMvcResultMatchers.status().isOk)
+    }
+
+    @Test
+    fun `regular users cannot post proxy decisions for a portfolio they do not own`() {
+        setMockSecurityContext(dummyUserAuthentication)
+        whenever(portfolioRightsUtilsComponent.isUserPortfolioOwner(portfolioId)).thenReturn(false)
+        doNothing().whenever(companyDataController).isCompanyIdValid(any())
+
+        performPostProxyDecisionsAndExpect(proxyDecisionsRequestBody, MockMvcResultMatchers.status().isForbidden)
+    }
+
+    @Test
+    fun `owners can post proxy decisions and the decisions are applied to the portfolio`() {
+        setMockSecurityContext(dummyUserAuthentication)
+        whenever(portfolioRightsUtilsComponent.isUserPortfolioOwner(portfolioId)).thenReturn(true)
+        doNothing().whenever(companyDataController).isCompanyIdValid(any())
+
+        performPostProxyDecisionsAndExpect(proxyDecisionsRequestBody, MockMvcResultMatchers.status().isOk)
+
+        val stored = portfolioRepository.getPortfolioByPortfolioId(UUID.fromString(portfolioId))!!
+        assertEquals(setOf(dummyCompanyId, "suggestedProxyId"), stored.companyIds)
+        assertEquals(ProxyCompanyReplacementDecision.ACCEPTED_ADD, stored.proxyCompanyReplacements.single().decision)
+    }
+
+    @Test
+    fun `admins can post proxy decisions`() {
+        setMockSecurityContext(dummyAdminAuthentication)
+        doNothing().whenever(companyDataController).isCompanyIdValid(any())
+
+        performPostProxyDecisionsAndExpect(proxyDecisionsRequestBody, MockMvcResultMatchers.status().isOk)
+    }
+
+    @Test
+    fun `posting an empty list of proxy decisions is rejected with bad request`() {
+        setMockSecurityContext(dummyAdminAuthentication)
+
+        performPostProxyDecisionsAndExpect("[]", MockMvcResultMatchers.status().isBadRequest)
+    }
+
+    @Test
+    fun `posting a proxy decision without decision is rejected with bad request`() {
+        setMockSecurityContext(dummyAdminAuthentication)
+
+        performPostProxyDecisionsAndExpect(
+            "[{\"proxiedCompanyId\":\"$dummyCompanyId\",\"proxyCompanyId\":\"suggestedProxyId\"}]",
+            MockMvcResultMatchers.status().isBadRequest,
+        )
     }
 
     @Test
