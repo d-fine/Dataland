@@ -50,7 +50,7 @@ dependencies {
     implementation(Spring.boot.actuator)
     implementation(Spring.boot.validation)
     implementation(Spring.boot.security)
-    implementation(Spring.boot.amqp)
+    implementation(libs.spring.boot.starter.rabbitmq)
     implementation(libs.spring.boot.starter.aspectj)
     implementation(libs.jackson.module.kotlin)
     implementation(libs.openai.java)

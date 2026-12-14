@@ -95,7 +95,7 @@ spring-boot-jdbc-test = { module = "org.springframework.boot:spring-boot-jdbc-te
 spring-boot-webmvc-test = { module = "org.springframework.boot:spring-boot-webmvc-test" }
 spring-boot-security-test = { module = "org.springframework.boot:spring-boot-security-test" }
 spring-rabbit = { module = "org.springframework.amqp:spring-rabbit" }
-spring-boot-starter-amqp = { module = "org.springframework.boot:spring-boot-starter-amqp" }
+spring-boot-starter-rabbitmq = { module = "org.springframework.boot:spring-boot-starter-rabbitmq" }
 spring-amqp = { module = "org.springframework.amqp:spring-amqp" }
 spring-rabbit-test = { module = "org.springframework.amqp:spring-rabbit-test" }
 spring-security-test = { module = "org.springframework.security:spring-security-test" }

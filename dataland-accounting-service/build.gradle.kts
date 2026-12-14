@@ -42,7 +42,7 @@ dependencies {
     implementation(Spring.boot.web)
     implementation(libs.spring.boot.jackson2)
     implementation(Spring.boot.actuator)
-    implementation(Spring.boot.amqp)
+    implementation(libs.spring.boot.starter.rabbitmq)
     implementation(Spring.boot.data.jpa)
     implementation(Spring.boot.validation)
     implementation(Spring.boot.security)

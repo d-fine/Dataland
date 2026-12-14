@@ -46,7 +46,7 @@ dependencies {
     implementation(Spring.boot.data.jpa)
     implementation(Spring.boot.validation)
     implementation(Spring.boot.oauth2ResourceServer)
-    implementation(Spring.boot.amqp)
+    implementation(libs.spring.boot.starter.rabbitmq)
     implementation(Spring.boot.security)
     implementation(project(":dataland-keycloak-adapter"))
     implementation(project(":dataland-message-queue-utils"))
