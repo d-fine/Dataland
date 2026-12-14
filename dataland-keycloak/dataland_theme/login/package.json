@@ -16,7 +16,7 @@
     "@zxcvbn-ts/language-en": "^4.1.2",
     "material-icons": "^1.13.14",
     "primeflex": "^4.0.0",
-    "primeicons": "^8.1.0"
+    "primeicons": "^8.0.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
@@ -26,8 +26,8 @@
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
     "npm-check-updates": "^23.1.1",
-    "sass": "^1.109.0",
+    "sass": "^1.108.2",
     "typescript": "^6.0.3",
-    "vite": "8.4.2"
+    "vite": "8.3.8"
   }
 }
