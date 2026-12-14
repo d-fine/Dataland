@@ -44,13 +44,11 @@ class ProxySearchBatchProcessor(
     @Value("\${dataland.company-service.azure.max-research-duration:0s}") maxResearchDuration: Duration,
 ) {
     companion object {
-        /** The maximum length of an error reason in a batch result. */
-        const val MAX_ERROR_REASON_LENGTH = 200
         const val INVALID_COMPANY_ID_REASON = "Invalid company ID."
         const val COMPANY_NOT_FOUND_REASON = "Company not found on Dataland."
 
         /**
-         * Shortens the description of an exception to at most [MAX_ERROR_REASON_LENGTH] characters.
+         * Describes an exception.
          * API exceptions are described by their message, all others by their class name and message.
          */
         fun describeFailure(exception: Throwable): String {
@@ -61,11 +59,7 @@ class ProxySearchBatchProcessor(
                     message != null -> "${exception.javaClass.simpleName}: $message"
                     else -> exception.javaClass.simpleName
                 }
-            return if (description.length <= MAX_ERROR_REASON_LENGTH) {
-                description
-            } else {
-                description.take(MAX_ERROR_REASON_LENGTH - 1) + "…"
-            }
+            return description
         }
     }
 
@@ -117,7 +111,7 @@ class ProxySearchBatchProcessor(
 
     private fun searchInParallel(companies: List<ProxySearchCompany>): Map<String, ProxySearchBatchItemResult> {
         val tasks = companies.map { company -> Callable { searchAndStore(company) } }
-        val futures = proxySearchExecutor.invokeAll(tasks, maxBatchDuration.toMillis(), TimeUnit.MILLISECONDS)
+        val futures = proxySearchExecutor.invokeAll(tasks, maxBatchDuration.toMillis(), TimeUnit.MILLISECONDS).toList()
         return companies.zip(futures).associate { (company, future) -> company.companyId to collect(company, future) }
     }
 

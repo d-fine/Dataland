@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 @RequestMapping("/internal/companies")
 @SecurityRequirement(name = "default-bearer-auth")
 @SecurityRequirement(name = "default-oauth")
-interface CompanyInternalApi {
+fun interface CompanyInternalApi {
     companion object {
         /** The maximum number of company IDs per request. */
         const val MAX_COMPANY_IDS_PER_REQUEST = 1000

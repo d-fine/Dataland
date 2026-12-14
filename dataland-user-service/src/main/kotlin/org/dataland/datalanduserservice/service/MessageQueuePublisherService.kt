@@ -12,11 +12,13 @@ import org.dataland.datalandmessagequeueutils.messages.email.EmailMessage
 import org.dataland.datalandmessagequeueutils.messages.email.EmailRecipient
 import org.dataland.datalandmessagequeueutils.messages.email.InternalEmailContentTable
 import org.dataland.datalandmessagequeueutils.messages.email.Value
+import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchRequestedPayload
 import org.dataland.datalanduserservice.model.SupportRequestData
 import org.dataland.keycloakAdapter.auth.DatalandAuthentication
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Service
+import java.util.UUID
 
 /**
  * Publisher Service for Portfolio Updates.
@@ -89,6 +91,30 @@ class MessageQueuePublisherService
                 exchange = ExchangeName.USER_SERVICE_COMPANY_INFORMATION_EVENTS,
                 routingKey = RoutingKeyNames.COMPANY_INFORMATION_INCOMPLETE,
             )
+        }
+
+        /**
+         * Method to publish a request to search proxy companies for a batch of companies
+         * @param companyIds The IDs of the companies for which a proxy is searched
+         * @param correlationId The correlation ID of the request initiating the event
+         * @return the ID of the new batch, which is contained in the result message
+         */
+        fun publishProxySearchBatchRequested(
+            companyIds: List<String>,
+            correlationId: String,
+        ): String {
+            val batchId = UUID.randomUUID().toString()
+            logger.info(
+                "Publish proxy search batch '$batchId' with ${companyIds.size} companies. Correlation ID: '$correlationId'.",
+            )
+            cloudEventMessageHandler.buildCEMessageAndSendToQueue(
+                body = defaultObjectMapper.writeValueAsString(ProxySearchBatchRequestedPayload(batchId, companyIds)),
+                type = MessageType.PROXY_SEARCH_BATCH_REQUESTED,
+                correlationId = correlationId,
+                exchange = ExchangeName.USER_SERVICE_PROXY_SEARCH_EVENTS,
+                routingKey = RoutingKeyNames.PROXY_SEARCH_BATCH_REQUESTED,
+            )
+            return batchId
         }
 
         /**
