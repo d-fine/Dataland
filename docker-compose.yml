@@ -551,6 +551,7 @@ services:
       - community-manager-db
       - email-service-db
       - user-service-db
+      - company-service-db
     profiles: [ "production", "testing", "development" ]
     volumes:
       - pgadmin_config:/var/lib/pgadmin
@@ -568,6 +569,7 @@ services:
       COMMUNITY_MANAGER_DB_PASSWORD: ${COMMUNITY_MANAGER_DB_PASSWORD}
       EMAIL_SERVICE_DB_PASSWORD: ${EMAIL_SERVICE_DB_PASSWORD}
       USER_SERVICE_DB_PASSWORD: ${USER_SERVICE_DB_PASSWORD}
+      COMPANY_SERVICE_DB_PASSWORD: ${COMPANY_SERVICE_DB_PASSWORD}
       PGADMIN_DISABLE_POSTFIX: "true"
       SCRIPT_NAME: "/pgadmin"
     logging:
@@ -594,6 +596,8 @@ services:
       email-service-db:
         condition: service_healthy
       user-service-db:
+        condition: service_healthy
+      company-service-db:
         condition: service_healthy
   rabbitmq:
     restart: always
