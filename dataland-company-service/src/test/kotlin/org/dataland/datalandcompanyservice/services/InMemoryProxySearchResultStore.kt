@@ -4,7 +4,7 @@ import org.dataland.datalandcompanyservice.model.StoredProxySearchResult
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Thread-safe in-memory [ProxySearchResultStore] for tests, used until the database-backed store exists.
+ * Thread-safe in-memory [ProxySearchResultStore] for tests.
  */
 class InMemoryProxySearchResultStore : ProxySearchResultStore {
     private val results = ConcurrentHashMap<String, StoredProxySearchResult>()

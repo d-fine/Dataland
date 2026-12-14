@@ -82,10 +82,11 @@ services:
       - community-manager-db
       - email-service-db
       - user-service-db
+      - company-service-db
       - grafana
     ports:
       - "127.0.0.1:6789:6789"
-      - "127.0.0.1:5433-5443:5433-5443"
+      - "127.0.0.1:5433-5444:5433-5444"
       - "127.0.0.1:5672:5672"
     logging:
       <<: *loki-logging
@@ -172,6 +173,7 @@ services:
     profiles: [ "production", "testing", "development" ]
     networks:
       - internal
+      - company-service-db
     image: ${COMPANY_SERVICE_IMAGE:-ghcr.io/d-fine/dataland/dataland_company_service_test:${DATALAND_COMPANY_SERVICE_TEST_VERSION}}
     expose:
       - "8080"
@@ -182,11 +184,33 @@ services:
       INTERNAL_BACKEND_URL: ${INTERNAL_BACKEND_URL:-http://backend:8080/api}
       PROXY_PRIMARY_URL: ${PROXY_PRIMARY_URL:-local-dev.dataland.com}
       DATALAND_COMPANY_SERVICE_CLIENT_SECRET: ${DATALAND_COMPANY_SERVICE_CLIENT_SECRET}
+      COMPANY_SERVICE_DB_PASSWORD: ${COMPANY_SERVICE_DB_PASSWORD}
       # "mock" unless explicitly set to "azure", so that no real LLM calls happen by accident (e.g. in CI)
       COMPANY_SERVICE_PROVIDER: ${COMPANY_SERVICE_PROVIDER:-mock}
       AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
       AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
       AZURE_OPENAI_DEPLOYMENT_NAME: ${AZURE_OPENAI_DEPLOYMENT_NAME:-}
+    depends_on:
+      company-service-db:
+        condition: service_healthy
+    logging:
+      <<: *loki-logging
+  company-service-db:
+    restart: always
+    profiles: [ "production", "testing", "development" ]
+    networks:
+      - company-service-db
+    image: ghcr.io/d-fine/dataland/dataland_postgres:${DATALAND_POSTGRES_VERSION}
+    volumes:
+      - company_service_data:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: company_service
+      POSTGRES_USER: company_service
+      POSTGRES_PASSWORD: ${COMPANY_SERVICE_DB_PASSWORD}
+      PGUSER: company_service
+    healthcheck:
+      <<: *healthcheck-settings
+      test: [ "CMD-SHELL", "pg_isready -U company_service" ]
     logging:
       <<: *loki-logging
   data-sourcing-service:
@@ -872,6 +896,7 @@ networks:
   community-manager-db:
   email-service-db:
   user-service-db:
+  company-service-db:
   loki:
   grafana:
 volumes:
@@ -900,6 +925,8 @@ volumes:
   qa_service_data:
     driver: local
   user_service_data:
+    driver: local
+  company_service_data:
     driver: local
   community_manager_data:
     driver: local
