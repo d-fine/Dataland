@@ -33,7 +33,6 @@ class CompanyReportingInfoService
             private const val END_OF_SOURCING_WINDOW_THRESHOLD_2_IN_MONTHS = 1L
         }
 
-        private val companyIdsWithoutReportingYearInfo: MutableSet<CompanyId> = mutableSetOf()
         private val reportingYearsAndSectors: MutableMap<CompanyId, List<ReportingPeriodAndSector>> = mutableMapOf()
 
         private val logger = LoggerFactory.getLogger(javaClass)
@@ -42,7 +41,6 @@ class CompanyReportingInfoService
          * Resets the cached data.
          */
         fun resetData() {
-            companyIdsWithoutReportingYearInfo.clear()
             reportingYearsAndSectors.clear()
         }
 
@@ -64,17 +62,10 @@ class CompanyReportingInfoService
                 if (infos.isNotEmpty()) {
                     reportingYearsAndSectors[companyId] = infos
                 }
-
-                if ((storedCompany.companyInformation.fiscalYearEnd == null) ||
-                    (storedCompany.companyInformation.reportingPeriodShift == null)
-                ) {
-                    companyIdsWithoutReportingYearInfo.add(companyId)
-                }
             }
             logger.info(
                 "Found ${reportingYearsAndSectors.values.sumOf { it.size }} reporting periods " +
-                    "across ${reportingYearsAndSectors.size} companies with reporting year info, " +
-                    "and ${companyIdsWithoutReportingYearInfo.size} companies without reporting year info.",
+                    "across ${reportingYearsAndSectors.size} companies with reporting year info.",
             )
         }
 
@@ -85,14 +76,6 @@ class CompanyReportingInfoService
          * If a company's reporting year or sector information is unavailable, it will not be included in the map.
          */
         fun getCachedReportingYearAndSectorInformation(): Map<CompanyId, List<ReportingPeriodAndSector>> = reportingYearsAndSectors.toMap()
-
-        /**
-         * Returns the cached set of company IDs that lack reporting year information.
-         *
-         * This set is populated by calling the `updateCompanies` method with a list of company IDs.
-         * Companies without sufficient data to determine their reporting year are added to this set.
-         */
-        fun getCachedCompanyIdsWithoutReportingYearInfo(): Set<CompanyId> = companyIdsWithoutReportingYearInfo.toSet()
 
         /**
          * Retrieves the reporting year and sector information for a specific company.

@@ -1,6 +1,7 @@
 package org.dataland.datalandcompanyservice
 
 import org.dataland.datalandcompanyservice.configurations.OpenAPIConfiguration
+import org.springframework.amqp.rabbit.annotation.EnableRabbit
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 import org.springframework.context.annotation.ComponentScan
@@ -10,6 +11,7 @@ import org.springframework.context.annotation.ComponentScan
  */
 @SpringBootApplication
 @ComponentScan(basePackages = ["org.dataland"])
+@EnableRabbit
 class DatalandCompanyServiceApplication : OpenAPIConfiguration
 
 /**

@@ -60,6 +60,9 @@ Check the cloud provider's dashboard for manually created backups and images. De
 - [ ] Connect to RabbitMQ on production and test (see internal wiki for instructions).
 - [ ] No unexpected new messages should have been added to the dead letter queue since the last manual
   maintenance.
+- [ ] For dead-lettered messages of `company-service.enrichIncompleteCompanyInformation`: search the company-service
+  logs for `MANUAL ACTION REQUIRED` (or the correlation ID) and make sure each affected company is in the human log
+  (`POST /users/subscribed-companies/incomplete-information/{companyId}`) before removing the message.
 
 ## Check the alerts and critical alerts for prod in the grafana dashboard
 

@@ -13,12 +13,11 @@ import com.openai.models.responses.ResponseFunctionToolCall
 import com.openai.models.responses.ResponseInputItem
 import com.openai.models.responses.ResponseStatus
 import com.openai.models.responses.ResponseTextConfig
-import com.openai.models.responses.WebSearchPreviewTool
-import com.openai.models.responses.WebSearchTool
 import org.dataland.datalandbackendutils.utils.JsonUtils.defaultObjectMapper
 import org.dataland.datalandcompanyservice.model.ProxySearchCompany
 import org.dataland.datalandcompanyservice.model.ProxySearchLlmResult
 import org.dataland.datalandcompanyservice.model.ProxySearchStatus
+import org.dataland.datalandcompanyservice.utils.WebSearchToolUtils
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -58,8 +57,6 @@ class ProxySearchLlmClient(
 ) {
     companion object {
         const val RESULT_SCHEMA_NAME = "proxy_search_result"
-        const val WEB_SEARCH_TOOL_TYPE_NONE = "none"
-        const val WEB_SEARCH_PREVIEW_TOOL_TYPE = "web_search_preview"
     }
 
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -129,29 +126,9 @@ class ProxySearchLlmClient(
                 .instructions(instructions)
                 .reasoning(Reasoning.builder().effort(ReasoningEffort.of(reasoningEffort)).build())
                 .text(ResponseTextConfig.builder().format(resultFormat()).build())
-        addWebSearchTool(builder)
+        WebSearchToolUtils.addWebSearchTool(builder, webSearchToolType)
         datalandCompanyTools.definitions.forEach { builder.addTool(it) }
         return builder
-    }
-
-    /**
-     * Adds the hosted web search tool. Its type is configurable, because the supported type depends on the
-     * Azure OpenAI deployment ("web_search" or "web_search_preview"); "none" disables web search.
-     */
-    private fun addWebSearchTool(builder: ResponseCreateParams.Builder) {
-        when (val type = webSearchToolType.trim()) {
-            "", WEB_SEARCH_TOOL_TYPE_NONE -> {
-                Unit
-            }
-
-            WEB_SEARCH_PREVIEW_TOOL_TYPE -> {
-                builder.addTool(WebSearchPreviewTool.builder().type(WebSearchPreviewTool.Type.WEB_SEARCH_PREVIEW).build())
-            }
-
-            else -> {
-                builder.addTool(WebSearchTool.builder().type(WebSearchTool.Type.of(type)).build())
-            }
-        }
     }
 
     private fun parseResult(response: Response): ProxySearchLlmResult {
