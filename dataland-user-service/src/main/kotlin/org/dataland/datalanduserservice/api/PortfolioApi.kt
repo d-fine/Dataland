@@ -13,6 +13,7 @@ import org.dataland.datalanduserservice.model.BasePortfolioName
 import org.dataland.datalanduserservice.model.EnrichedPortfolio
 import org.dataland.datalanduserservice.model.PortfolioMonitoringPatch
 import org.dataland.datalanduserservice.model.PortfolioUpload
+import org.dataland.datalanduserservice.model.ProxySuggestionRequestResponse
 import org.dataland.datalanduserservice.model.SupportRequestData
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
@@ -342,4 +343,37 @@ interface PortfolioApi {
     fun postSupportRequest(
         @RequestBody(required = true) supportRequestData: SupportRequestData,
     ): ResponseEntity<Unit>
+
+    /**
+     * Requests proxy suggestions for all companies in the given portfolio.
+     */
+    @Operation(
+        summary = "Request proxy suggestions for all companies in a portfolio.",
+        description =
+            "Sends a proxy search request for all companies in the portfolio with the given portfolioId. " +
+                "The request is processed asynchronously.",
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "202", description = "Successfully sent the proxy search request."),
+            ApiResponse(responseCode = "403", description = "You do not have the right to access this portfolio."),
+            ApiResponse(responseCode = "404", description = "Portfolio with given portfolioId not found."),
+        ],
+    )
+    @PostMapping(
+        value = ["/portfolios/{portfolioId}/proxy-suggestions"],
+        produces = ["application/json"],
+    )
+    @PreAuthorize(
+        "hasRole('ROLE_ADMIN') or (hasRole('ROLE_USER') and " +
+            "@PortfolioRightsUtilsComponent.isUserPortfolioOwner(#portfolioId))",
+    )
+    fun postProxySuggestions(
+        @Parameter(
+            description = UserServiceOpenApiDescriptionsAndExamples.PORTFOLIO_ID_DESCRIPTION,
+            example = UserServiceOpenApiDescriptionsAndExamples.PORTFOLIO_ID_EXAMPLE,
+            required = true,
+        )
+        @PathVariable("portfolioId") portfolioId: String,
+    ): ResponseEntity<ProxySuggestionRequestResponse>
 }

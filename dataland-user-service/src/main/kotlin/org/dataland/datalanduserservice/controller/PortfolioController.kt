@@ -12,6 +12,7 @@ import org.dataland.datalanduserservice.model.PortfolioMonitoringPatch
 import org.dataland.datalanduserservice.model.PortfolioSharingPatch
 import org.dataland.datalanduserservice.model.PortfolioUpload
 import org.dataland.datalanduserservice.model.PortfolioUserAccessRight
+import org.dataland.datalanduserservice.model.ProxySuggestionRequestResponse
 import org.dataland.datalanduserservice.model.SupportRequestData
 import org.dataland.datalanduserservice.service.IncompleteCompanyEventService
 import org.dataland.datalanduserservice.service.MessageQueuePublisherService
@@ -177,5 +178,14 @@ class PortfolioController
                     correlationId,
                 ),
             )
+        }
+
+        override fun postProxySuggestions(portfolioId: String): ResponseEntity<ProxySuggestionRequestResponse> {
+            val correlationId = UUID.randomUUID().toString()
+            val portfolio = portfolioService.getPortfolio(portfolioId, correlationId)
+            val companyIds = portfolio.identifiers.toList()
+            val batchId = UUID.randomUUID().toString()
+            messageQueuePublisherService.publishProxySearchBatchRequest(batchId, portfolioId, companyIds, correlationId)
+            return ResponseEntity(ProxySuggestionRequestResponse(batchId, companyIds.size), HttpStatus.ACCEPTED)
         }
     }
