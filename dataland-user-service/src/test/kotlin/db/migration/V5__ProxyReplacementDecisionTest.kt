@@ -13,7 +13,7 @@ import java.sql.Connection
 import java.sql.DriverManager
 
 @Suppress("ClassName")
-class V4__ProxyReplacementDecisionTest {
+class V5__ProxyReplacementDecisionTest {
     private val schema = "migration_v4_test"
     private lateinit var connection: Connection
 
@@ -54,8 +54,8 @@ class V4__ProxyReplacementDecisionTest {
 
     @Test
     fun `migration adds decision column, drops user and timestamp and keeps existing rows with null decision`() {
-        val context = mock<Context> { on { this.connection } doReturn this@V4__ProxyReplacementDecisionTest.connection }
-        V4__ProxyReplacementDecision().migrate(context)
+        val context = mock<Context> { on { this.connection } doReturn this@V5__ProxyReplacementDecisionTest.connection }
+        V5__ProxyReplacementDecision().migrate(context)
 
         assertEquals(setOf("portfolio_id", "proxied_company_id", "proxy_company_id", "decision"), columns())
         connection.createStatement().use { statement ->
@@ -71,7 +71,7 @@ class V4__ProxyReplacementDecisionTest {
     @Test
     fun `migration does not fail if the table does not exist yet`() {
         connection.createStatement().use { it.execute("DROP TABLE portfolio_proxy_company_replacements") }
-        val context = mock<Context> { on { this.connection } doReturn this@V4__ProxyReplacementDecisionTest.connection }
-        V4__ProxyReplacementDecision().migrate(context)
+        val context = mock<Context> { on { this.connection } doReturn this@V5__ProxyReplacementDecisionTest.connection }
+        V5__ProxyReplacementDecision().migrate(context)
     }
 }

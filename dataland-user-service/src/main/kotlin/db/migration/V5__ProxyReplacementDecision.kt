@@ -8,7 +8,7 @@ import org.flywaydb.core.api.migration.Context
  * columns. Existing rows get a null decision, i.e. they are treated as active replacements.
  */
 @Suppress("ClassName")
-class V4__ProxyReplacementDecision : BaseJavaMigration() {
+class V5__ProxyReplacementDecision : BaseJavaMigration() {
     override fun migrate(context: Context?) {
         context!!.connection.createStatement().use { statement ->
             statement.execute(
