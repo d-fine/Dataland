@@ -10,6 +10,7 @@ import org.dataland.datalandbackend.openApiClient.model.DataDimensionSearchReque
 import org.dataland.datalanduserservice.model.BasePortfolio
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacement
 import org.dataland.datalanduserservice.model.enums.NotificationFrequency
+import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -154,8 +155,6 @@ class PortfolioEnrichmentServiceTest {
         whenever(mockNonSourceabilityControllerApi.searchNonSourceableDimensions(any())).doReturn(emptySet())
         val replacement =
             ProxyCompanyReplacement(
-                userId = "test-user-id",
-                timestamp = 1L,
                 proxiedCompanyId = "proxied-company-id",
                 proxyCompanyId = testCompanyId,
             )
@@ -169,11 +168,40 @@ class PortfolioEnrichmentServiceTest {
     }
 
     @Test
+    fun `check that rejected proxyCompanyReplacements are excluded from the enriched portfolio`() {
+        mockCompanyValidation()
+        whenever(mockDataAvailabilityControllerApi.searchViewableDimensions(any())).doReturn(emptyList())
+        whenever(mockNonSourceabilityControllerApi.searchNonSourceableDimensions(any())).doReturn(emptySet())
+        val active = ProxyCompanyReplacement("proxied-1", testCompanyId, null)
+        val accepted = ProxyCompanyReplacement("proxied-2", testCompanyId, ProxyCompanyReplacementDecision.ACCEPTED_ADD)
+        val replaced = ProxyCompanyReplacement("proxied-3", testCompanyId, ProxyCompanyReplacementDecision.ACCEPTED_REPLACE)
+        val rejected = ProxyCompanyReplacement("proxied-4", testCompanyId, ProxyCompanyReplacementDecision.REJECTED)
+
+        val enrichedPortfolio =
+            portfolioEnrichmentService.getEnrichedPortfolio(
+                testPortfolio().copy(proxyCompanyReplacements = listOf(active, accepted, replaced, rejected)),
+            )
+
+        Assertions.assertEquals(listOf(active, accepted, replaced), enrichedPortfolio.proxyCompanyReplacements)
+    }
+
+    @Test
+    fun `check that proxyCompanyReplacements are null in the enriched portfolio if all of them are rejected`() {
+        mockCompanyValidation()
+        whenever(mockDataAvailabilityControllerApi.searchViewableDimensions(any())).doReturn(emptyList())
+        whenever(mockNonSourceabilityControllerApi.searchNonSourceableDimensions(any())).doReturn(emptySet())
+        val rejected = ProxyCompanyReplacement("proxied-1", testCompanyId, ProxyCompanyReplacementDecision.REJECTED)
+
+        val enrichedPortfolio =
+            portfolioEnrichmentService.getEnrichedPortfolio(testPortfolio().copy(proxyCompanyReplacements = listOf(rejected)))
+
+        Assertions.assertNull(enrichedPortfolio.proxyCompanyReplacements)
+    }
+
+    @Test
     fun `check that proxyCompanyReplacements survive the roundtrip through the portfolio entity`() {
         val replacement =
             ProxyCompanyReplacement(
-                userId = "test-user-id",
-                timestamp = 1L,
                 proxiedCompanyId = "proxied-company-id",
                 proxyCompanyId = testCompanyId,
             )
