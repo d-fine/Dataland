@@ -13,7 +13,7 @@ import org.dataland.datalanduserservice.model.PortfolioSharingPatch
 import org.dataland.datalanduserservice.model.PortfolioUpload
 import org.dataland.datalanduserservice.model.PortfolioUserAccessRight
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
-import org.dataland.datalanduserservice.model.ProxySuggestionRequestResponse
+import org.dataland.datalanduserservice.model.ProxySuggestionsResponse
 import org.dataland.datalanduserservice.model.SupportRequestData
 import org.dataland.datalanduserservice.service.IncompleteCompanyEventService
 import org.dataland.datalanduserservice.service.MessageQueuePublisherService
@@ -21,6 +21,7 @@ import org.dataland.datalanduserservice.service.PortfolioEnrichmentService
 import org.dataland.datalanduserservice.service.PortfolioMonitoringService
 import org.dataland.datalanduserservice.service.PortfolioService
 import org.dataland.datalanduserservice.service.PortfolioSharingService
+import org.dataland.datalanduserservice.service.ProxySuggestionService
 import org.dataland.datalanduserservice.utils.Validator
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
@@ -44,6 +45,7 @@ class PortfolioController
         private val messageQueuePublisherService: MessageQueuePublisherService,
         private val companyDataControllerApi: CompanyDataControllerApi,
         private val incompleteCompanyEventService: IncompleteCompanyEventService,
+        private val proxySuggestionService: ProxySuggestionService,
     ) : PortfolioApi,
         PortfolioSharingApi {
         override fun getAllPortfoliosForCurrentUser(): ResponseEntity<List<BasePortfolio>> =
@@ -191,12 +193,8 @@ class PortfolioController
             )
         }
 
-        override fun postProxySuggestions(portfolioId: String): ResponseEntity<ProxySuggestionRequestResponse> {
+        override fun postProxySuggestions(portfolioId: String): ResponseEntity<ProxySuggestionsResponse> {
             val correlationId = UUID.randomUUID().toString()
-            val portfolio = portfolioService.getPortfolio(portfolioId, correlationId)
-            val companyIds = portfolio.identifiers.toList()
-            val batchId = UUID.randomUUID().toString()
-            messageQueuePublisherService.publishProxySearchBatchRequest(batchId, portfolioId, companyIds, correlationId)
-            return ResponseEntity(ProxySuggestionRequestResponse(batchId, companyIds.size), HttpStatus.ACCEPTED)
+            return ResponseEntity.ok(proxySuggestionService.getProxySuggestions(portfolioId, correlationId))
         }
     }

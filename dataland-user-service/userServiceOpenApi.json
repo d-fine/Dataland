@@ -240,90 +240,6 @@
         ]
       }
     },
-    "/portfolios/{portfolioId}/proxy-suggestions/decisions": {
-      "post": {
-        "tags": [
-          "portfolio-controller"
-        ],
-        "summary": "Post decisions on suggested proxy companies.",
-        "operationId": "postProxySuggestionDecisions",
-        "parameters": [
-          {
-            "name": "portfolioId",
-            "in": "path",
-            "description": "The unique identifier to identify the portfolio.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "example": "1e63a842-1e65-43ed-b78a-5e7cec155c28"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/ProxyCompanyReplacementDecisionUpload"
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successfully posted the decisions.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BasePortfolio"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "You do not have the right to change this portfolio.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BasePortfolio"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error occurred",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "headers": {
-              "WWW-Authenticate": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "default-oauth": []
-          },
-          {
-            "default-bearer-auth": []
-          }
-        ]
-      }
-    },
     "/subscribed-companies/incomplete-information/{companyId}": {
       "post": {
         "tags": [
@@ -389,8 +305,8 @@
         "tags": [
           "portfolio-controller"
         ],
-        "summary": "Request proxy suggestions for all companies in a portfolio.",
-        "description": "Sends a proxy search request for all companies in the portfolio with the given portfolioId. The request is processed asynchronously.",
+        "summary": "Get proxy suggestions for all companies in a portfolio.",
+        "description": "Searches a proxy company for all companies in the portfolio with the given portfolioId and returns the suggestions on which the portfolio owner has not decided yet. Suggestions for a pair of proxied and proxy company that is already stored in the portfolio are left out, a different proxy company for a company with a stored decision is suggested again. The request waits for the result of the search (up to 20 minutes). Recent results are reused, so only companies without a recent result are searched.",
         "operationId": "postProxySuggestions",
         "parameters": [
           {
@@ -405,12 +321,12 @@
           }
         ],
         "responses": {
-          "202": {
-            "description": "Successfully sent the proxy search request.",
+          "200": {
+            "description": "Successfully determined the proxy suggestions.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProxySuggestionRequestResponse"
+                  "$ref": "#/components/schemas/ProxySuggestionsResponse"
                 }
               }
             }
@@ -420,7 +336,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProxySuggestionRequestResponse"
+                  "$ref": "#/components/schemas/ProxySuggestionsResponse"
                 }
               }
             }
@@ -430,7 +346,101 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProxySuggestionRequestResponse"
+                  "$ref": "#/components/schemas/ProxySuggestionsResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The proxy search could not be started or did not finish in time. It continues in the background, so a repeated request is answered faster.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxySuggestionsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "default-oauth": []
+          },
+          {
+            "default-bearer-auth": []
+          }
+        ]
+      }
+    },
+    "/portfolios/{portfolioId}/proxy-suggestions/decisions": {
+      "post": {
+        "tags": [
+          "portfolio-controller"
+        ],
+        "summary": "Post decisions on suggested proxy companies.",
+        "operationId": "postProxySuggestionDecisions",
+        "parameters": [
+          {
+            "name": "portfolioId",
+            "in": "path",
+            "description": "The unique identifier to identify the portfolio.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1e63a842-1e65-43ed-b78a-5e7cec155c28"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ProxyCompanyReplacementDecisionUpload"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successfully posted the decisions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasePortfolio"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have the right to change this portfolio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasePortfolio"
                 }
               }
             }
@@ -1814,6 +1824,82 @@
           }
         }
       },
+      "PortfolioProxySuggestion": {
+        "required": [
+          "proxiedCompanyId",
+          "proxyCompanyId"
+        ],
+        "type": "object",
+        "properties": {
+          "proxiedCompanyId": {
+            "type": "string",
+            "description": "The ID of the company that is being replaced by the proxy company.",
+            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "proxyCompanyId": {
+            "type": "string",
+            "description": "The ID of the company that proxies the proxied company.",
+            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "parentName": {
+            "type": "string",
+            "description": "The name of the ultimate parent as identified by the search, if known.",
+            "nullable": true
+          },
+          "previousProxyCompanyId": {
+            "type": "string",
+            "description": "The ID of the proxy company already stored in the portfolio for the same proxied company, if any. An active (not rejected) replacement takes precedence over a rejected one. Its decision is given separately.",
+            "nullable": true,
+            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "previousDecision": {
+            "type": "string",
+            "description": "ACCEPTED_REPLACE: replace proxied by proxy company, ACCEPTED_ADD: add proxy company, REJECTED: portfolio unchanged. If absent, the replacement is treated as active.",
+            "nullable": true,
+            "enum": [
+              "ACCEPTED_REPLACE",
+              "ACCEPTED_ADD",
+              "REJECTED"
+            ]
+          }
+        }
+      },
+      "ProxySuggestionsResponse": {
+        "required": [
+          "failedCompanyIds",
+          "portfolioId",
+          "requestedCompanyCount",
+          "suggestions"
+        ],
+        "type": "object",
+        "properties": {
+          "portfolioId": {
+            "type": "string",
+            "description": "The unique identifier to identify the portfolio.",
+            "example": "1e63a842-1e65-43ed-b78a-5e7cec155c28"
+          },
+          "requestedCompanyCount": {
+            "type": "integer",
+            "description": "The number of companies for which a proxy was searched.",
+            "format": "int32"
+          },
+          "suggestions": {
+            "type": "array",
+            "description": "The suggested proxy companies the portfolio owner has not decided on yet. Suggestions for a pair of proxied and proxy company that is already stored in the portfolio (with any decision) are not contained.",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioProxySuggestion"
+            }
+          },
+          "failedCompanyIds": {
+            "type": "array",
+            "description": "The IDs of the companies for which no result could be determined, e.g. because the search failed or timed out.",
+            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ProxyCompanyReplacementDecisionUpload": {
         "required": [
           "decision",
@@ -1840,22 +1926,6 @@
               "ACCEPTED_ADD",
               "REJECTED"
             ]
-          }
-        }
-      },
-      "ProxySuggestionRequestResponse": {
-        "required": [
-          "batchId",
-          "requestedCompanyCount"
-        ],
-        "type": "object",
-        "properties": {
-          "batchId": {
-            "type": "string"
-          },
-          "requestedCompanyCount": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },

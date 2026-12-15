@@ -66,4 +66,15 @@ object UserServiceOpenApiDescriptionsAndExamples {
     const val HELP_REQUEST_TOPIC_EXAMPLE = "Find company identifiers."
     const val HELP_REQUEST_MESSAGE = "The help request message to dataland."
     const val HELP_REQUEST_MESSAGE_EXAMPLE = "I need help finding identifiers for company x, y, z to be able to add them to my portfolio."
+
+    const val PROXY_SUGGESTIONS_REQUESTED_COMPANY_COUNT_DESCRIPTION = "The number of companies for which a proxy was searched."
+    const val PROXY_SUGGESTIONS_DESCRIPTION =
+        "The suggested proxy companies the portfolio owner has not decided on yet. Suggestions for a pair of proxied " +
+            "and proxy company that is already stored in the portfolio (with any decision) are not contained."
+    const val PROXY_SUGGESTIONS_FAILED_COMPANY_IDS_DESCRIPTION =
+        "The IDs of the companies for which no result could be determined, e.g. because the search failed or timed out."
+    const val PROXY_SUGGESTION_PARENT_NAME_DESCRIPTION = "The name of the ultimate parent as identified by the search, if known."
+    const val PROXY_SUGGESTION_PREVIOUS_PROXY_COMPANY_ID_DESCRIPTION =
+        "The ID of the proxy company already stored in the portfolio for the same proxied company, if any. " +
+            "An active (not rejected) replacement takes precedence over a rejected one. Its decision is given separately."
 }

@@ -19,27 +19,16 @@ import org.springframework.messaging.handler.annotation.Payload
 import org.springframework.stereotype.Service
 
 /**
- * Listens for the results of proxy search batches published by the company service. Publishing is at-least-once, so
- * a result whose batch ID was already seen is ignored.
- *
- * The seen batch IDs are kept in memory (bounded), so duplicates are only detected while the service keeps running.
+ * Listens for the results of proxy search batches published by the company service and hands them to the request
+ * that waits for them. A result for which no request waits (e.g. a late result of a batch the request already gave
+ * up on, or a redelivered result) is ignored: the results are cached by the company service, so a repeated request
+ * gets them quickly.
  */
 @Service
 class ProxySearchBatchResultListener(
-    private val proxySearchBatchResultHandler: ProxySearchBatchResultHandler,
+    private val proxySearchBatchRegistry: ProxySearchBatchRegistry,
 ) {
-    companion object {
-        const val MAX_REMEMBERED_BATCHES = 10_000
-    }
-
     private val logger = LoggerFactory.getLogger(javaClass)
-
-    private val seenBatchIds: MutableSet<String> =
-        java.util.Collections.newSetFromMap(
-            object : LinkedHashMap<String, Boolean>() {
-                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?) = size > MAX_REMEMBERED_BATCHES
-            },
-        )
 
     /**
      * Processes the result of a proxy search batch.
@@ -64,7 +53,6 @@ class ProxySearchBatchResultListener(
             ),
         ],
     )
-    @Suppress("TooGenericExceptionCaught") // the batch ID is released again for any failure, then the exception is rethrown
     fun processProxySearchBatchCompletedMessage(
         @Payload payload: String,
         @Header(MessageHeaderKey.TYPE) type: String,
@@ -73,18 +61,13 @@ class ProxySearchBatchResultListener(
         MessageQueueUtils.validateMessageType(type, MessageType.PROXY_SEARCH_BATCH_COMPLETED)
         val result = MessageQueueUtils.readMessagePayload<ProxySearchBatchCompletedPayload>(payload)
         if (result.batchId.isBlank()) throw MessageQueueRejectException("Provided batch ID is empty.")
-        val isNew = synchronized(seenBatchIds) { seenBatchIds.add(result.batchId) }
-        if (!isNew) {
-            logger.info("Ignoring duplicate result of proxy search batch '${result.batchId}'. Correlation ID: '$correlationId'.")
-            return
-        }
-        MessageQueueUtils.rejectMessageOnException {
-            try {
-                proxySearchBatchResultHandler.handle(result)
-            } catch (exception: Exception) {
-                synchronized(seenBatchIds) { seenBatchIds.remove(result.batchId) }
-                throw exception
-            }
+        if (proxySearchBatchRegistry.complete(result)) {
+            logger.info("Handed result of proxy search batch '${result.batchId}' to the waiting request. Correlation ID: '$correlationId'.")
+        } else {
+            logger.info(
+                "Ignoring result of proxy search batch '${result.batchId}' as no request waits for it. " +
+                    "Correlation ID: '$correlationId'.",
+            )
         }
     }
 }

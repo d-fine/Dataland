@@ -6,57 +6,59 @@ import org.dataland.datalandmessagequeueutils.exceptions.MessageQueueRejectExcep
 import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchCompletedPayload
 import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchItemResult
 import org.dataland.datalandmessagequeueutils.model.ProxySearchBatchItemStatus
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.mockito.kotlin.any
-import org.mockito.kotlin.doThrow
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
-import org.mockito.kotlin.times
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
+import java.time.Duration
 
 class ProxySearchBatchResultListenerTest {
-    private val handler = mock<ProxySearchBatchResultHandler>()
-    private val listener = ProxySearchBatchResultListener(handler)
+    private val registry = ProxySearchBatchRegistry(Duration.ofMinutes(1))
+    private val listener = ProxySearchBatchResultListener(registry)
     private val type = MessageType.PROXY_SEARCH_BATCH_COMPLETED
-    private val result =
-        ProxySearchBatchCompletedPayload("batch", "portfolio-1", listOf(ProxySearchBatchItemResult("a", ProxySearchBatchItemStatus.SELF)))
 
-    private fun payload(value: ProxySearchBatchCompletedPayload = result) = defaultObjectMapper.writeValueAsString(value)
+    private fun result(batch: ProxySearchBatchRegistry.PendingBatch) =
+        ProxySearchBatchCompletedPayload(
+            batch.batchId,
+            batch.portfolioId,
+            listOf(ProxySearchBatchItemResult("a", ProxySearchBatchItemStatus.SELF)),
+        )
+
+    private fun payload(value: ProxySearchBatchCompletedPayload) = defaultObjectMapper.writeValueAsString(value)
 
     @Test
-    fun `a result is handed to the handler`() {
-        listener.processProxySearchBatchCompletedMessage(payload(), type, "corr")
+    fun `a result is handed to the waiting request`() {
+        val batch = registry.register("portfolio-1").batch
+        val result = result(batch)
 
-        verify(handler).handle(result)
+        listener.processProxySearchBatchCompletedMessage(payload(result), type, "corr")
+
+        assertEquals(result, batch.result.getNow(null))
     }
 
     @Test
-    fun `a duplicate batch ID is ignored`() {
-        listener.processProxySearchBatchCompletedMessage(payload(), type, "corr")
-        listener.processProxySearchBatchCompletedMessage(payload(), type, "corr2")
+    fun `a result nobody waits for is ignored without an error`() {
+        val batch = registry.register("portfolio-1").batch
+        listener.processProxySearchBatchCompletedMessage(payload(result(batch)), type, "corr")
 
-        verify(handler, times(1)).handle(any())
-    }
-
-    @Test
-    fun `a batch whose handling failed can be redelivered`() {
-        whenever(handler.handle(any())).doThrow(IllegalStateException("boom")).thenReturn(emptyList())
-
-        assertThrows<MessageQueueRejectException> { listener.processProxySearchBatchCompletedMessage(payload(), type, "corr") }
-        listener.processProxySearchBatchCompletedMessage(payload(), type, "corr")
-
-        verify(handler, times(2)).handle(any())
+        listener.processProxySearchBatchCompletedMessage(payload(result(batch)), type, "corr2")
+        listener.processProxySearchBatchCompletedMessage(
+            payload(ProxySearchBatchCompletedPayload("unknown", "portfolio-2", emptyList())),
+            type,
+            "corr3",
+        )
     }
 
     @Test
     fun `wrong type, malformed payload and empty batch ID are rejected`() {
-        assertThrows<MessageQueueRejectException> { listener.processProxySearchBatchCompletedMessage(payload(), "wrong", "corr") }
+        val batch = registry.register("portfolio-1").batch
+        assertThrows<MessageQueueRejectException> {
+            listener
+                .processProxySearchBatchCompletedMessage(payload(result(batch)), "wrong", "corr")
+        }
         assertThrows<MessageQueueRejectException> { listener.processProxySearchBatchCompletedMessage("nope", type, "corr") }
         assertThrows<MessageQueueRejectException> {
-            listener.processProxySearchBatchCompletedMessage(payload(result.copy(batchId = " ")), type, "corr")
+            listener.processProxySearchBatchCompletedMessage(payload(result(batch).copy(batchId = " ")), type, "corr")
         }
-        verify(handler, never()).handle(any())
+        assertEquals(false, batch.result.isDone)
     }
 }

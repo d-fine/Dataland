@@ -14,7 +14,7 @@ import org.dataland.datalanduserservice.model.EnrichedPortfolio
 import org.dataland.datalanduserservice.model.PortfolioMonitoringPatch
 import org.dataland.datalanduserservice.model.PortfolioUpload
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
-import org.dataland.datalanduserservice.model.ProxySuggestionRequestResponse
+import org.dataland.datalanduserservice.model.ProxySuggestionsResponse
 import org.dataland.datalanduserservice.model.SupportRequestData
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
@@ -380,16 +380,25 @@ interface PortfolioApi {
      * Requests proxy suggestions for all companies in the given portfolio.
      */
     @Operation(
-        summary = "Request proxy suggestions for all companies in a portfolio.",
+        summary = "Get proxy suggestions for all companies in a portfolio.",
         description =
-            "Sends a proxy search request for all companies in the portfolio with the given portfolioId. " +
-                "The request is processed asynchronously.",
+            "Searches a proxy company for all companies in the portfolio with the given portfolioId and returns the " +
+                "suggestions on which the portfolio owner has not decided yet. Suggestions for a pair of proxied and " +
+                "proxy company that is already stored in the portfolio are left out, a different proxy company for a " +
+                "company with a stored decision is suggested again. The request waits for the result of the search " +
+                "(up to 20 minutes). Recent results are reused, so only companies without a recent result are searched.",
     )
     @ApiResponses(
         value = [
-            ApiResponse(responseCode = "200", description = "Successfully sent the proxy search request."),
+            ApiResponse(responseCode = "200", description = "Successfully determined the proxy suggestions."),
             ApiResponse(responseCode = "403", description = "You do not have the right to access this portfolio."),
             ApiResponse(responseCode = "404", description = "Portfolio with given portfolioId not found."),
+            ApiResponse(
+                responseCode = "503",
+                description =
+                    "The proxy search could not be started or did not finish in time. " +
+                        "It continues in the background, so a repeated request is answered faster.",
+            ),
         ],
     )
     @PostMapping(
@@ -407,5 +416,5 @@ interface PortfolioApi {
             required = true,
         )
         @PathVariable("portfolioId") portfolioId: String,
-    ): ResponseEntity<ProxySuggestionRequestResponse>
+    ): ResponseEntity<ProxySuggestionsResponse>
 }
