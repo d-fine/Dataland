@@ -7,8 +7,6 @@ import org.dataland.datalandmessagequeueutils.constants.QueueNames
 import org.dataland.datalandmessagequeueutils.constants.RoutingKeyNames
 import org.dataland.datalandmessagequeueutils.exceptions.MessageQueueRejectException
 import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchCompletedPayload
-import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchItemResult
-import org.dataland.datalandmessagequeueutils.model.ProxySearchBatchItemStatus
 import org.dataland.datalandmessagequeueutils.utils.MessageQueueUtils
 import org.slf4j.LoggerFactory
 import org.springframework.amqp.rabbit.annotation.Argument
@@ -21,15 +19,31 @@ import org.springframework.messaging.handler.annotation.Payload
 import org.springframework.stereotype.Service
 
 /**
- * Listens for proxy search batch results of the company service and keeps only the results with a found proxy
+ * Listens for the results of proxy search batches published by the company service. Publishing is at-least-once, so
+ * a result whose batch ID was already seen is ignored.
+ *
+ * The seen batch IDs are kept in memory (bounded), so duplicates are only detected while the service keeps running.
  */
 @Service
-class ProxySearchBatchResultListener {
+class ProxySearchBatchResultListener(
+    private val proxySearchBatchResultHandler: ProxySearchBatchResultHandler,
+) {
+    companion object {
+        const val MAX_REMEMBERED_BATCHES = 10_000
+    }
+
     private val logger = LoggerFactory.getLogger(javaClass)
 
+    private val seenBatchIds: MutableSet<String> =
+        java.util.Collections.newSetFromMap(
+            object : LinkedHashMap<String, Boolean>() {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?) = size > MAX_REMEMBERED_BATCHES
+            },
+        )
+
     /**
-     * Processes a proxy search batch result
-     * @param payload the message payload containing the batch ID and the results per company
+     * Processes the result of a proxy search batch.
+     * @param payload the message payload containing the batch ID and the results
      * @param type the type of the message
      * @param correlationId the correlation ID of the message
      */
@@ -50,28 +64,27 @@ class ProxySearchBatchResultListener {
             ),
         ],
     )
+    @Suppress("TooGenericExceptionCaught") // the batch ID is released again for any failure, then the exception is rethrown
     fun processProxySearchBatchCompletedMessage(
         @Payload payload: String,
         @Header(MessageHeaderKey.TYPE) type: String,
         @Header(MessageHeaderKey.CORRELATION_ID) correlationId: String,
     ) {
         MessageQueueUtils.validateMessageType(type, MessageType.PROXY_SEARCH_BATCH_COMPLETED)
-        val batchResult = MessageQueueUtils.readMessagePayload<ProxySearchBatchCompletedPayload>(payload)
-        if (batchResult.batchId.isBlank()) throw MessageQueueRejectException("Provided batch ID is empty.")
-
-        val proxyResults = filterProxyResults(batchResult.results)
-
-        logger.info(
-            "Received proxy search result for batch '${batchResult.batchId}' of portfolio '${batchResult.portfolioId}': " +
-                "${batchResult.results.size} companies, ${proxyResults.size} with a proxy. Correlation ID: '$correlationId'.",
-        )
+        val result = MessageQueueUtils.readMessagePayload<ProxySearchBatchCompletedPayload>(payload)
+        if (result.batchId.isBlank()) throw MessageQueueRejectException("Provided batch ID is empty.")
+        val isNew = synchronized(seenBatchIds) { seenBatchIds.add(result.batchId) }
+        if (!isNew) {
+            logger.info("Ignoring duplicate result of proxy search batch '${result.batchId}'. Correlation ID: '$correlationId'.")
+            return
+        }
+        MessageQueueUtils.rejectMessageOnException {
+            try {
+                proxySearchBatchResultHandler.handle(result, correlationId)
+            } catch (exception: Exception) {
+                synchronized(seenBatchIds) { seenBatchIds.remove(result.batchId) }
+                throw exception
+            }
+        }
     }
-
-    /**
-     * Keeps only the results where a proxy company was found
-     * @param results the results per company
-     * @return the results with status PROXY and a proxy company ID
-     */
-    fun filterProxyResults(results: List<ProxySearchBatchItemResult>): List<ProxySearchBatchItemResult> =
-        results.filter { it.status == ProxySearchBatchItemStatus.PROXY && it.proxyCompanyId != null }
 }

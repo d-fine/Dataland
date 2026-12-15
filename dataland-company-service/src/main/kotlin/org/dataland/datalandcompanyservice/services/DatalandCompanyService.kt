@@ -44,11 +44,11 @@ class DatalandCompanyService(
     fun getCompany(companyId: String): ProxySearchCompany {
         val companyInformation = getCompanyInformation(companyId)
         val parentCompanyLei = nonBlankLei(companyInformation.parentCompanyLei)
-        return buildProxySearchCompany(
+        return ProxySearchCompany(
             companyId = companyId,
             companyName = companyInformation.companyName,
-            alternativeNames = companyInformation.companyAlternativeNames,
-            identifiers = companyInformation.identifiers,
+            alternativeNames = companyInformation.companyAlternativeNames.orEmpty(),
+            identifiers = companyInformation.identifiers.withoutEmptyValues(),
             countryCode = companyInformation.countryCode,
             headquarters = companyInformation.headquarters,
             parentCompanyLei = parentCompanyLei,
@@ -181,11 +181,11 @@ class DatalandCompanyService(
 
     private fun toProxySearchCompany(information: CompanyProxySearchInformation): ProxySearchCompany {
         val parentCompanyLei = nonBlankLei(information.parentCompanyLei)
-        return buildProxySearchCompany(
+        return ProxySearchCompany(
             companyId = information.companyId,
             companyName = information.companyName,
-            alternativeNames = information.companyAlternativeNames,
-            identifiers = information.identifiers,
+            alternativeNames = information.companyAlternativeNames.orEmpty(),
+            identifiers = information.identifiers.withoutEmptyValues(),
             countryCode = information.countryCode,
             headquarters = information.headquarters,
             parentCompanyLei = parentCompanyLei,
@@ -196,30 +196,8 @@ class DatalandCompanyService(
         )
     }
 
-    /**
-     * Builds a [ProxySearchCompany] and applies the normalizations shared by single and bulk retrieval:
-     * missing alternative names become an empty list and identifier types without values are dropped.
-     */
-    @Suppress("LongParameterList")
-    private fun buildProxySearchCompany(
-        companyId: String,
-        companyName: String,
-        alternativeNames: List<String>?,
-        identifiers: Map<String, List<String>>,
-        countryCode: String,
-        headquarters: String,
-        parentCompanyLei: String?,
-        parentCompany: DatalandCompanyCandidate?,
-    ) = ProxySearchCompany(
-        companyId = companyId,
-        companyName = companyName,
-        alternativeNames = alternativeNames.orEmpty(),
-        identifiers = identifiers.filterValues { it.isNotEmpty() },
-        countryCode = countryCode,
-        headquarters = headquarters,
-        parentCompanyLei = parentCompanyLei,
-        parentCompany = parentCompany,
-    )
+    /** Drops identifier types without values. */
+    private fun Map<String, List<String>>.withoutEmptyValues() = filterValues { it.isNotEmpty() }
 
     private fun nonBlankLei(lei: String?): String? = lei?.takeIf { it.isNotBlank() }
 

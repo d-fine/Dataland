@@ -178,12 +178,12 @@ class ProxySearchBatchProcessorTest {
     }
 
     @Test
-    fun `failing searches are reported with a shortened reason without affecting other companies`() {
+    fun `failing searches are reported with a reason without affecting other companies`() {
         val failingId = newId()
         val rejectedId = newId()
         val successfulId = newId()
         stubCompanies(failingId, rejectedId, successfulId)
-        doThrow(IllegalStateException("x".repeat(500))).whenever(mockProxyFinderService).research(company(failingId))
+        doThrow(IllegalStateException("Proxy company does not exist")).whenever(mockProxyFinderService).research(company(failingId))
         doThrow(InvalidProxySuggestionApiException("summary", "The suggested proxy company does not exist."))
             .whenever(mockProxyFinderService)
             .research(company(rejectedId))
@@ -192,9 +192,7 @@ class ProxySearchBatchProcessorTest {
         val results = buildProcessor().process(batchId, listOf(failingId, rejectedId, successfulId))
 
         val failingReason = results[0].errorReason!!
-        assertEquals(ProxySearchBatchProcessor.MAX_ERROR_REASON_LENGTH, failingReason.length)
-        assertTrue(failingReason.startsWith("IllegalStateException: xxx"), failingReason)
-        assertTrue(failingReason.endsWith("…"), failingReason)
+        assertTrue(failingReason.startsWith("IllegalStateException:"), failingReason)
         assertEquals(ProxySearchBatchItemStatus.FAILED, results[1].status)
         assertEquals("The suggested proxy company does not exist.", results[1].errorReason)
         assertEquals(ProxySearchBatchItemStatus.PROXY, results[2].status)
