@@ -2,9 +2,8 @@
   <template v-if="!isProduction">
     <div class="non-production-banner" role="alert" data-test="non-production-banner">
       <i class="pi pi-exclamation-triangle" aria-hidden="true" />
-      <span>
-        This is <strong>not</strong> the production environment ({{ hostname }}). Data and changes here do not affect
-        <a href="https://dataland.com">dataland.com</a>.
+      <span class="non-production-banner-text">
+        This is <strong>not</strong> the production environment ({{ hostname }}).
       </span>
     </div>
     <!-- Spacer which reserves the space of the fixed banner so that no content is hidden behind it -->
@@ -45,11 +44,14 @@ onUnmounted(() => {
   color: #000;
   font-size: var(--font-size-sm);
   text-align: center;
+  padding: 0 var(--spacing-xs);
+  box-sizing: border-box;
+}
 
-  a {
-    color: inherit;
-    text-decoration: underline;
-  }
+.non-production-banner-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .non-production-banner-spacer {

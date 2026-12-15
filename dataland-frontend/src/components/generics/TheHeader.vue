@@ -1,5 +1,4 @@
 <template>
-  <NonProductionBanner />
   <div class="dataland-header m-0 fixed h-4rem w-full grid align-items-center">
     <div class="col-4 text-left">
       <a href="/">
@@ -27,12 +26,11 @@
 import UserProfileDropDown from '@/components/general/UserProfileDropDown.vue';
 import AuthSection from '@/components/general/AuthSection.vue';
 import DatasetsTabMenu from '@/components/general/DatasetsTabMenu.vue';
-import NonProductionBanner from '@/components/generics/NonProductionBanner.vue';
 import { defineComponent, inject } from 'vue';
 
 export default defineComponent({
   name: 'TheHeader',
-  components: { AuthSection, UserProfileDropDown, DatasetsTabMenu, NonProductionBanner },
+  components: { AuthSection, UserProfileDropDown, DatasetsTabMenu },
   setup() {
     const hideDatasetsTabMenuPages = new Set(['/nocontent', '/login', '/register']);
     return {
