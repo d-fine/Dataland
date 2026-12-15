@@ -85,16 +85,16 @@
   },
   "overrides": {
     "editorconfig": {
-      "minimatch": "^11.0.9"
+      "minimatch": "^11.0.10"
     },
     "mocha": {
-      "minimatch": "^11.0.9"
+      "minimatch": "^11.0.10"
     },
     "glob": {
-      "minimatch": "^11.0.9"
+      "minimatch": "^11.0.10"
     },
     "test-exclude": {
-      "minimatch": "^11.0.9"
+      "minimatch": "^11.0.10"
     }
   }
 }
