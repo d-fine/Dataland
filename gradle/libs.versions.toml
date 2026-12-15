@@ -35,8 +35,8 @@ tika = "4.3.0"
 poi = "5.5.1"
 jodconverter = "5.1.1"
 openai-java = "4.39.1"
-spring-boot = "4.1.2"
-spring-framework = "7.0.10"
+spring-boot = "4.2.0"
+spring-framework = "7.1.0"
 springdoc = "3.2.0"
 detekt = "2.0.0-alpha.6"
 bouncy-castle = "1.70"
@@ -95,7 +95,7 @@ spring-boot-jdbc-test = { module = "org.springframework.boot:spring-boot-jdbc-te
 spring-boot-webmvc-test = { module = "org.springframework.boot:spring-boot-webmvc-test" }
 spring-boot-security-test = { module = "org.springframework.boot:spring-boot-security-test" }
 spring-rabbit = { module = "org.springframework.amqp:spring-rabbit" }
-spring-boot-starter-amqp = { module = "org.springframework.boot:spring-boot-starter-amqp" }
+spring-boot-starter-rabbitmq = { module = "org.springframework.boot:spring-boot-starter-rabbitmq" }
 spring-amqp = { module = "org.springframework.amqp:spring-amqp" }
 spring-rabbit-test = { module = "org.springframework.amqp:spring-rabbit-test" }
 spring-security-test = { module = "org.springframework.security:spring-security-test" }
@@ -103,7 +103,7 @@ spring-security-crypto = { module = "org.springframework.security:spring-securit
 spring-security-web = { module = "org.springframework.security:spring-security-web" }
 
 # Spring-related
-spring-cloud-function-context = { group = "org.springframework.cloud", name = "spring-cloud-function-context", version = "5.0.5" }
+spring-cloud-function-context = { group = "org.springframework.cloud", name = "spring-cloud-function-context", version = "5.1.0" }
 springdoc-openapi-ui = { group = "org.springdoc", name = "springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
 springdoc-openapi-api = { group = "org.springdoc", name = "springdoc-openapi-starter-webmvc-api", version.ref = "springdoc" }
 spring-context = { group = "org.springframework", name = "spring-context", version.ref = "spring-framework" }
