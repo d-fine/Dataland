@@ -2,6 +2,7 @@ package org.dataland.frameworktoolbox.intermediate.components
 
 import org.dataland.frameworktoolbox.intermediate.datapoints.DocumentSupport
 import org.dataland.frameworktoolbox.specific.uploadconfig.elements.UploadCategoryBuilder
+import org.dataland.frameworktoolbox.specific.uploadconfig.elements.UploadCellConfigBuilder
 import org.dataland.frameworktoolbox.specific.uploadconfig.functional.FrameworkUploadOptions
 import org.dataland.frameworktoolbox.specific.viewconfig.elements.SectionConfigBuilder
 import org.dataland.frameworktoolbox.specific.viewconfig.functional.FrameworkDisplayValueByDataPointLambda
@@ -40,18 +41,21 @@ fun UploadCategoryBuilder.addStandardUploadConfigCell(
     validation: String? = null,
 ) {
     addUploadCell(
-        identifier = component.identifier,
-        label =
-            component.label ?: throw IllegalStateException(
-                "You must specify a label for ${component.identifier} to generate a view configuration",
-            ),
-        explanation = component.uploadPageExplanation,
-        unit = unit,
-        required = component.isRequired,
-        shouldDisplay = component.availableIf.toFrameworkBooleanLambda(),
-        uploadComponentName = component.getUploadComponentName(),
-        frameworkUploadOptions = frameworkUploadOptions,
-        validation = validation,
+        UploadCellConfigBuilder(
+            parentSection = this,
+            label =
+                component.label ?: throw IllegalStateException(
+                    "You must specify a label for ${component.identifier} to generate a view configuration",
+                ),
+            name = component.identifier,
+            explanation = component.uploadPageExplanation,
+            shouldDisplay = component.availableIf.toFrameworkBooleanLambda(),
+            unit = unit,
+            required = component.isRequired,
+            uploadComponentName = component.getUploadComponentName(),
+            frameworkUploadOptions = frameworkUploadOptions,
+            validation = validation,
+        ),
     )
 }
 

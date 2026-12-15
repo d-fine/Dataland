@@ -1,6 +1,5 @@
 package org.dataland.frameworktoolbox.specific.uploadconfig.elements
 
-import org.dataland.frameworktoolbox.specific.uploadconfig.functional.FrameworkUploadOptions
 import org.dataland.frameworktoolbox.specific.viewconfig.elements.LabelBadgeColor
 import org.dataland.frameworktoolbox.specific.viewconfig.functional.FrameworkBooleanLambda
 import org.dataland.frameworktoolbox.utils.typescript.TypeScriptImport
@@ -76,33 +75,11 @@ data class UploadCategoryBuilder(
     }
 
     /**
-     * Adds a new cell to this section
+     * Adds an already created cell to this section
      */
-    fun addUploadCell(
-        identifier: String,
-        label: String,
-        explanation: String?,
-        shouldDisplay: FrameworkBooleanLambda,
-        unit: String?,
-        required: Boolean,
-        uploadComponentName: String,
-        frameworkUploadOptions: FrameworkUploadOptions?,
-        validation: String?,
-    ): UploadCellConfigBuilder {
-        val newCell =
-            UploadCellConfigBuilder(
-                parentSection = this,
-                label = label,
-                name = identifier,
-                explanation = explanation,
-                shouldDisplay = shouldDisplay,
-                unit = unit,
-                required = required,
-                uploadComponentName = uploadComponentName,
-                frameworkUploadOptions = frameworkUploadOptions,
-                validation = validation,
-            )
-        children.add(newCell)
-        return newCell
+    fun addUploadCell(cell: UploadCellConfigBuilder): UploadCellConfigBuilder {
+        require(cell.parentSection === this) { "The cell to add must have this section as its parent section." }
+        children.add(cell)
+        return cell
     }
 }
