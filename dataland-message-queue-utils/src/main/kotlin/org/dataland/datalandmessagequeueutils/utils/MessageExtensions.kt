@@ -14,9 +14,12 @@ inline fun <reified T> Message.readMessagePayload(): T {
 /**
  * Get message correlation id from headers
  */
-fun Message.getCorrelationId(): String = this.messageProperties.headers[MessageHeaderKey.CORRELATION_ID] as String
+fun Message.getCorrelationId(): String = this.getRequiredStringHeader(MessageHeaderKey.CORRELATION_ID)
 
 /**
  * Get message type from headers
  */
-fun Message.getType(): String = this.messageProperties.headers[MessageHeaderKey.TYPE] as String
+fun Message.getType(): String = this.getRequiredStringHeader(MessageHeaderKey.TYPE)
+
+private fun Message.getRequiredStringHeader(key: String): String =
+    requireNotNull(this.messageProperties.headers[key]) { "The message does not contain the header $key." }.toString()
