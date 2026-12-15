@@ -56,10 +56,9 @@ data class DocumentMetaInfoPatch(
      * Returns true if all fields are null or empty; false otherwise
      */
     @JsonIgnore
-    fun isNullOrEmpty() =
-        documentName.isNullOrEmpty() &&
-            documentCategory == null &&
-            companyIds.isNullOrEmpty() &&
-            publicationDate == null &&
-            reportingPeriod.isNullOrEmpty()
+    fun isNullOrEmpty() = hasNoDocumentDescriptors() && hasNoPublicationInformation()
+
+    private fun hasNoDocumentDescriptors() = documentName.isNullOrEmpty() && documentCategory == null && companyIds.isNullOrEmpty()
+
+    private fun hasNoPublicationInformation() = publicationDate == null && reportingPeriod.isNullOrEmpty()
 }
