@@ -73,54 +73,46 @@ class DataBaseCreationUtils(
     /**
      * Wrapper function to enable simple dataset metadata storage in the database with default values, which can be overridden.
      */
-    @Suppress("LongParameterList")
     fun storeDatasetMetaData(
-        dataId: String = getUUID(),
         company: StoredCompanyEntity = defaultCompany,
         dataType: String = DEFAULT_FRAMEWORK,
-        uploaderUserId: String = getUUID(),
         uploadTime: Long = getCurrentTime(),
         reportingPeriod: String = DEFAULT_REPORTING_PERIOD,
         currentlyActive: Boolean? = true,
-        qaStatus: QaStatus = defaultQaStatus,
     ): DataMetaInformationEntity =
         dataMetaInformationRepository.saveAndFlush(
             DataMetaInformationEntity(
-                dataId = dataId,
+                dataId = getUUID(),
                 company = company,
                 dataType = dataType,
-                uploaderUserId = uploaderUserId,
+                uploaderUserId = getUUID(),
                 uploadTime = uploadTime,
                 reportingPeriod = reportingPeriod,
                 currentlyActive = currentlyActive,
-                qaStatus = qaStatus,
+                qaStatus = defaultQaStatus,
             ),
         )
 
     /**
      * Wrapper function to enable simple data point metadata storage in the database with default values, which can be overridden.
      */
-    @Suppress("LongParameterList")
     fun storeDataPointMetaData(
-        dataPointId: String = getUUID(),
         companyId: String = DEFAULT_COMPANY_ID,
         dataPointType: String = DEFAULT_DATA_POINT_TYPE,
         reportingPeriod: String = DEFAULT_REPORTING_PERIOD,
-        uploaderUserId: String = getUUID(),
         uploadTime: Long = getCurrentTime(),
         currentlyActive: Boolean? = true,
-        qaStatus: QaStatus = defaultQaStatus,
     ) {
         dataPointMetaInformationRepository.saveAndFlush(
             DataPointMetaInformationEntity(
-                dataPointId = dataPointId,
+                dataPointId = getUUID(),
                 companyId = companyId,
                 dataPointType = dataPointType,
                 reportingPeriod = reportingPeriod,
-                uploaderUserId = uploaderUserId,
+                uploaderUserId = getUUID(),
                 uploadTime = uploadTime,
                 currentlyActive = currentlyActive,
-                qaStatus = qaStatus,
+                qaStatus = defaultQaStatus,
             ),
         )
     }
