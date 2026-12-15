@@ -45,7 +45,7 @@ dependencies {
     implementation(libs.slf4j.api)
     implementation(libs.springdoc.openapi.ui)
     implementation(Spring.boot.actuator)
-    implementation(Spring.boot.amqp)
+    implementation(libs.spring.boot.starter.rabbitmq)
     implementation(Spring.boot.data.jpa)
     implementation(Spring.boot.oauth2ResourceServer)
     implementation(Spring.boot.security)
