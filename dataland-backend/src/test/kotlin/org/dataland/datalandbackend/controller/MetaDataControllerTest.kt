@@ -194,27 +194,21 @@ internal class MetaDataControllerTest
             return storedCompanies
         }
 
-        @Suppress("LongParameterList")
         private fun addMetainformation(
             dataId: String? = null,
             company: StoredCompanyEntity? = null,
             userId: String? = null,
-            uploadTime: Long? = null,
-            dataType: String? = null,
-            reportingPeriod: String? = null,
-            currentlyActive: Boolean? = true,
-            qaStatus: QaStatus? = null,
         ): DataMetaInformationEntity =
             dataMetaInformationManager.storeDataMetaInformation(
                 DataMetaInformationEntity(
                     dataId = dataId ?: UUID.randomUUID().toString(),
                     company = company ?: storedCompany,
-                    dataType = dataType ?: defaultDataType.toString(),
+                    dataType = defaultDataType.toString(),
                     uploaderUserId = userId ?: uploaderUserId,
-                    uploadTime = uploadTime ?: Random.nextLong(),
-                    reportingPeriod = reportingPeriod ?: defaultReportingPeriod,
-                    currentlyActive = currentlyActive,
-                    qaStatus = qaStatus ?: QaStatus.Accepted,
+                    uploadTime = Random.nextLong(),
+                    reportingPeriod = defaultReportingPeriod,
+                    currentlyActive = true,
+                    qaStatus = QaStatus.Accepted,
                 ),
             )
 
