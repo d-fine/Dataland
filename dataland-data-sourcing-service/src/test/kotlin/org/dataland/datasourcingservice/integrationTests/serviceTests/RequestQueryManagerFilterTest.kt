@@ -32,6 +32,7 @@ import org.dataland.datasourcingservice.utils.REQUEST_STATE_2
 import org.dataland.datasourcingservice.utils.TEST_COMPANY_NAME_1
 import org.dataland.datasourcingservice.utils.TEST_COMPANY_NAME_2
 import org.dataland.datasourcingservice.utils.TEST_COMPANY_SEARCH_STRING
+import org.dataland.datasourcingservice.utils.TestDataDimension
 import org.dataland.datasourcingservice.utils.USER_EMAIL
 import org.dataland.datasourcingservice.utils.USER_EMAIL_SEARCH_STRING
 import org.junit.jupiter.api.Assertions
@@ -117,9 +118,12 @@ class RequestQueryManagerFilterTest
                             null
                         }
                     dataBaseCreationUtils.storeRequest(
-                        companyId = parameterizedRequestData.companyId,
-                        dataType = parameterizedRequestData.dataType,
-                        reportingPeriod = parameterizedRequestData.reportingPeriod,
+                        dataDimension =
+                            TestDataDimension(
+                                companyId = parameterizedRequestData.companyId,
+                                reportingPeriod = parameterizedRequestData.reportingPeriod,
+                                dataType = parameterizedRequestData.dataType,
+                            ),
                         state = parameterizedRequestData.requestState,
                         userId = parameterizedRequestData.userId,
                         adminComment = parameterizedRequestData.adminComment,
@@ -281,20 +285,26 @@ class RequestQueryManagerFilterTest
             val processingRequest =
                 dataBaseCreationUtils.storeRequest(
                     requestId = UUID.fromString("00000000-0000-0000-0000-000000000031"),
-                    companyId = UUID.fromString(COMPANY_ID_1),
+                    dataDimension =
+                        TestDataDimension(
+                            companyId = UUID.fromString(COMPANY_ID_1),
+                            reportingPeriod = REPORTING_PERIOD_1,
+                            dataType = DATA_TYPE_1,
+                        ),
                     userId = UUID.fromString(firstUser.userId),
-                    dataType = DATA_TYPE_1,
-                    reportingPeriod = REPORTING_PERIOD_1,
                     state = RequestState.Processing,
                     dataSourcingEntity = dataSourcingEntity,
                 )
 
             dataBaseCreationUtils.storeRequest(
                 requestId = UUID.fromString("00000000-0000-0000-0000-000000000032"),
-                companyId = UUID.fromString(COMPANY_ID_2),
+                dataDimension =
+                    TestDataDimension(
+                        companyId = UUID.fromString(COMPANY_ID_2),
+                        reportingPeriod = REPORTING_PERIOD_2,
+                        dataType = DATA_TYPE_2,
+                    ),
                 userId = UUID.fromString(firstUser.userId),
-                dataType = DATA_TYPE_2,
-                reportingPeriod = REPORTING_PERIOD_2,
                 state = RequestState.Withdrawn,
                 dataSourcingEntity = dataSourcingEntity,
             )
