@@ -15,16 +15,20 @@ function addPortfolio(name: string, companyId: string): void {
   cy.get('button[data-test="add-portfolio"]').click({
     timeout: mediumTimeoutInMs,
   });
+  cy.get('.p-dialog').should('have.length', 1);
   cy.get('.p-dialog').within(() => {
     cy.get('.p-dialog-header').contains('Add Portfolio');
     cy.get('.portfolio-dialog-content').should('exist');
     cy.get('[data-test="portfolio-name-input"]:visible').type(name);
     cy.get('[data-test="portfolio-dialog-save-button"]').should('be.disabled');
     cy.get('[data-test="invalidIdentifierErrorMessage"]').should('not.exist');
-    cy.get('[data-test="company-identifiers-input"]:visible').type(companyId);
+    cy.get('[data-test="company-identifiers-input"]:visible').should('not.be.disabled').type(companyId);
+    cy.get('[data-test="company-identifiers-input"]:visible').should('have.value', companyId);
     cy.get('[data-test="invalidIdentifierErrorMessage"]:visible').should('not.exist');
     cy.get('[data-test="portfolio-dialog-add-companies"]').click();
-    cy.waitUntil(() => cy.get('[data-test="company-identifiers-input"]:visible').should('be.empty'));
+    cy.wait('@companyValidation');
+    cy.get('#existing-company-identifiers li').should('have.length', 1);
+    cy.get('[data-test="company-identifiers-input"]:visible').should('have.value', '');
     cy.get('[data-test="invalidIdentifierErrorMessage"]').should('not.exist');
     cy.get('[data-test="portfolio-dialog-save-button"]').should('not.be.disabled');
     cy.get('[data-test="portfolio-dialog-save-button"]').click({
@@ -32,6 +36,7 @@ function addPortfolio(name: string, companyId: string): void {
     });
   });
   cy.wait(['@getEnrichedPortfolio', '@getPortfolioNames']);
+  cy.get('.p-dialog').should('not.exist');
   cy.get(`[data-test="${name}"]`).should('exist');
 }
 
