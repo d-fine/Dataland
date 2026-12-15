@@ -1,5 +1,5 @@
 <template>
-  <NonProductionBanner />
+  <ProductionWarningBanner />
   <DynamicDialog />
   <component
     v-if="route.meta.requiresAuthentication !== undefined"
@@ -32,7 +32,7 @@ import AuthenticationWrapper from '@/components/wrapper/AuthenticationWrapper.vu
 import { useRoute } from 'vue-router';
 
 import TheHeader from '@/components/generics/TheHeader.vue';
-import NonProductionBanner from '@/components/generics/NonProductionBanner.vue';
+import ProductionWarningBanner from '@/components/generics/ProductionWarningBanner.vue';
 import TheFooter from '@dataland/shared-elements/footer';
 import { useDialog } from 'primevue/usedialog';
 import { VueQueryDevtools } from '@tanstack/vue-query-devtools';
@@ -46,7 +46,7 @@ export default defineComponent({
   name: 'app',
   components: {
     TheHeader,
-    NonProductionBanner,
+    ProductionWarningBanner,
     DynamicDialog,
     AuthenticationWrapper,
     TheFooter,

@@ -57,8 +57,6 @@
 
   /* Layout */
   --header-height: 72px;
-  /* Set to a non-zero value by the non-production banner script on non-production hosts */
-  --non-prod-banner-height: 0px;
 
   /* Typography */
   --font-family: 'IBM Plex Sans', sans-serif;
@@ -114,7 +112,6 @@ body {
   flex-direction: column;
   background: var(--color-surface-0);
   overflow-x: hidden;
-  padding-top: var(--non-prod-banner-height); /* makes room for the fixed non-production banner */
 }
 
 main {
@@ -137,35 +134,6 @@ main {
 
 .skip-to-content:focus {
   left: 0;
-}
-
-/* Banner shown on every page when the site is not served from the production domain */
-.non-production-banner {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  height: var(--non-prod-banner-height);
-  padding: 0 0.5rem;
-  background: #ff6b00;
-  color: #000;
-  font-size: 0.875rem;
-  text-align: center;
-}
-
-.non-production-banner[hidden] {
-  display: none;
-}
-
-.non-production-banner__text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* Shared button styles used across pages */

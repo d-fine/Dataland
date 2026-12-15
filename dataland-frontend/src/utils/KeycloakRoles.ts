@@ -12,3 +12,13 @@ export const KEYCLOAK_ROLES = [
   KEYCLOAK_ROLE_JUDGE,
   KEYCLOAK_ROLE_PREMIUM_USER,
 ];
+
+/**
+ * Roles of users who can change something on the platform (i.e. everyone except normal users).
+ */
+export const KEYCLOAK_ADMINISTRATIVE_ROLES = [
+  KEYCLOAK_ROLE_ADMIN,
+  KEYCLOAK_ROLE_REVIEWER,
+  KEYCLOAK_ROLE_JUDGE,
+  KEYCLOAK_ROLE_UPLOADER,
+];

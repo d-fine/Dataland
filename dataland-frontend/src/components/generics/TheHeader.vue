@@ -43,7 +43,7 @@ export default defineComponent({
 
 <style scoped>
 .dataland-header {
-  top: var(--non-prod-banner-height);
+  top: var(--production-banner-height);
   background-color: var(--p-highlight-background);
   font-size: var(--font-size-sm);
   z-index: 100;
