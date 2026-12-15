@@ -1,5 +1,6 @@
 <template>
-  <div class="dataland-header m-0 fixed top-0 h-4rem w-full grid align-items-center">
+  <NonProductionBanner />
+  <div class="dataland-header m-0 fixed h-4rem w-full grid align-items-center">
     <div class="col-4 text-left">
       <a href="/">
         <img src="/static/logos/logo_dataland_orange.svg" alt="Dataland" />
@@ -26,11 +27,12 @@
 import UserProfileDropDown from '@/components/general/UserProfileDropDown.vue';
 import AuthSection from '@/components/general/AuthSection.vue';
 import DatasetsTabMenu from '@/components/general/DatasetsTabMenu.vue';
+import NonProductionBanner from '@/components/generics/NonProductionBanner.vue';
 import { defineComponent, inject } from 'vue';
 
 export default defineComponent({
   name: 'TheHeader',
-  components: { AuthSection, UserProfileDropDown, DatasetsTabMenu },
+  components: { AuthSection, UserProfileDropDown, DatasetsTabMenu, NonProductionBanner },
   setup() {
     const hideDatasetsTabMenuPages = new Set(['/nocontent', '/login', '/register']);
     return {
@@ -43,6 +45,7 @@ export default defineComponent({
 
 <style scoped>
 .dataland-header {
+  top: var(--non-prod-banner-height);
   background-color: var(--p-highlight-background);
   font-size: var(--font-size-sm);
   z-index: 100;

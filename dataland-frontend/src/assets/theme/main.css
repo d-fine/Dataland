@@ -4,6 +4,8 @@
 @import '@/assets/scss/units.scss';
 
 :root {
+  --non-prod-banner-height: 0rem;
+
   --font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial;
 
   --font-size-xs: 0.75rem;

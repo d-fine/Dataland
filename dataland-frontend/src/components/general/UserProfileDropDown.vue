@@ -23,7 +23,7 @@
     :popup="true"
     :pt="{
       root: {
-        style: 'position: fixed; top: 4rem; right: 0; z-index: 1000;',
+        style: 'position: fixed; top: calc(4rem + var(--non-prod-banner-height)); right: 0; z-index: 1000;',
       },
       list: {
         'data-test': 'profileMenu',
