@@ -41,15 +41,15 @@ class PortfolioMonitoringService
                     ?: throw PortfolioNotFoundApiException(portfolioId)
 
             val updatedPortfolioEntity =
-                originalPortfolio.toPortfolioEntity(
-                    portfolioId,
-                    originalPortfolio.creationTimestamp,
-                    portfolio.lastUpdateTimestamp,
-                    portfolio.isMonitored,
-                    portfolio.monitoredFrameworks,
-                    portfolio.notificationFrequency,
-                    portfolio.timeWindowThreshold,
-                )
+                originalPortfolio
+                    .copy(
+                        portfolioId = portfolioId,
+                        lastUpdateTimestamp = portfolio.lastUpdateTimestamp,
+                        isMonitored = portfolio.isMonitored,
+                        monitoredFrameworks = portfolio.monitoredFrameworks,
+                        notificationFrequency = portfolio.notificationFrequency,
+                        timeWindowThreshold = portfolio.timeWindowThreshold,
+                    ).toPortfolioEntity()
 
             return portfolioRepository
                 .save(updatedPortfolioEntity)

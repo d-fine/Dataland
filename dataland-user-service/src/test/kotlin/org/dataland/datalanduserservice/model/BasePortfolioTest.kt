@@ -125,17 +125,18 @@ class BasePortfolioTest {
         val basePortfolio = BasePortfolio(portfolioUploadWithReplacements)
         val overriddenPortfolioId = "11111111-1111-1111-1111-111111111111"
         val entity =
-            basePortfolio.toPortfolioEntity(
-                portfolioId = overriddenPortfolioId,
-                creationTimestamp = 123L,
-                lastUpdateTimestamp = 456L,
-                isMonitored = false,
-                monitoredFrameworks = emptySet(),
-                notificationFrequency = NotificationFrequency.Monthly,
-                timeWindowThreshold = TimeWindowThreshold.Standard,
-                sharedUserIds = setOf("other-user"),
-                proxyCompanyReplacements = null,
-            )
+            basePortfolio
+                .copy(
+                    portfolioId = overriddenPortfolioId,
+                    creationTimestamp = 123L,
+                    lastUpdateTimestamp = 456L,
+                    isMonitored = false,
+                    monitoredFrameworks = emptySet(),
+                    notificationFrequency = NotificationFrequency.Monthly,
+                    timeWindowThreshold = TimeWindowThreshold.Standard,
+                    sharedUserIds = setOf("other-user"),
+                    proxyCompanyReplacements = null,
+                ).toPortfolioEntity()
 
         assertEquals(overriddenPortfolioId, entity.portfolioId.toString())
         assertEquals(123L, entity.creationTimestamp)
