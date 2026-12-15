@@ -20,7 +20,7 @@ class ProxySearchBatchPublishTest {
 
     @Test
     fun `a batch request with a new batch ID is published`() {
-        val batchId = service.publishProxySearchBatchRequested(listOf("a", "b"), "corr")
+        val batchId = service.publishProxySearchBatchRequested(listOf("a", "b"), "portfolio-1", "corr")
 
         val body = argumentCaptor<String>()
         verify(handler).buildCEMessageAndSendToQueue(
@@ -31,7 +31,7 @@ class ProxySearchBatchPublishTest {
             eq(RoutingKeyNames.PROXY_SEARCH_BATCH_REQUESTED),
         )
         assertEquals(
-            ProxySearchBatchRequestedPayload(batchId, listOf("a", "b")),
+            ProxySearchBatchRequestedPayload(batchId, "portfolio-1", listOf("a", "b")),
             defaultObjectMapper.readValue(body.firstValue, ProxySearchBatchRequestedPayload::class.java),
         )
     }

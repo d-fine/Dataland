@@ -20,7 +20,8 @@ class ProxySearchBatchResultListenerTest {
     private val handler = mock<ProxySearchBatchResultHandler>()
     private val listener = ProxySearchBatchResultListener(handler)
     private val type = MessageType.PROXY_SEARCH_BATCH_COMPLETED
-    private val result = ProxySearchBatchCompletedPayload("batch", listOf(ProxySearchBatchItemResult("a", ProxySearchBatchItemStatus.SELF)))
+    private val result =
+        ProxySearchBatchCompletedPayload("batch", "portfolio-1", listOf(ProxySearchBatchItemResult("a", ProxySearchBatchItemStatus.SELF)))
 
     private fun payload(value: ProxySearchBatchCompletedPayload = result) = defaultObjectMapper.writeValueAsString(value)
 

@@ -5,10 +5,12 @@ import org.dataland.datalandmessagequeueutils.model.ProxySearchBatchItemStatus
 /**
  * The payload for an event announcing that the proxy searches of a batch are completed.
  * @param batchId the ID of the batch as given in the request
+ * @param portfolioId the ID of the portfolio as given in the request
  * @param results one result per requested company
  */
 data class ProxySearchBatchCompletedPayload(
     val batchId: String,
+    val portfolioId: String,
     val results: List<ProxySearchBatchItemResult>,
 )
 

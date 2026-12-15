@@ -23,7 +23,9 @@ class ProxySearchBatchListenerTest {
     private val ids = listOf("a", "b")
     private val correlationId = "corr"
 
-    private fun payload(batchId: String = "batch") = defaultObjectMapper.writeValueAsString(ProxySearchBatchRequestedPayload(batchId, ids))
+    private fun payload(batchId: String = "batch") =
+        defaultObjectMapper
+            .writeValueAsString(ProxySearchBatchRequestedPayload(batchId, "portfolio-1", ids))
 
     @Test
     fun `a valid message is processed and the result is published`() {
@@ -32,7 +34,7 @@ class ProxySearchBatchListenerTest {
 
         listener.processProxySearchBatchRequestedMessage(payload(), MessageType.PROXY_SEARCH_BATCH_REQUESTED, correlationId)
 
-        verify(publisher).publish("batch", results, correlationId)
+        verify(publisher).publish("batch", "portfolio-1", results, correlationId)
     }
 
     @Test
@@ -65,6 +67,6 @@ class ProxySearchBatchListenerTest {
         assertThrows<MessageQueueRejectException> {
             listener.processProxySearchBatchRequestedMessage(payload(), MessageType.PROXY_SEARCH_BATCH_REQUESTED, correlationId)
         }
-        verify(publisher, never()).publish(any(), any(), any())
+        verify(publisher, never()).publish(any(), any(), any(), any())
     }
 }

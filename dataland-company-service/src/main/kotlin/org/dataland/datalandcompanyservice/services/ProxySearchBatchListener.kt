@@ -73,7 +73,7 @@ class ProxySearchBatchListener(
         MessageQueueUtils.rejectMessageOnException {
             try {
                 val results = proxySearchBatchProcessor.process(request.batchId, request.companyIds)
-                proxySearchBatchResultPublisher.publish(request.batchId, results, correlationId)
+                proxySearchBatchResultPublisher.publish(request.batchId, request.portfolioId, results, correlationId)
             } catch (exception: Exception) {
                 logger.error(
                     "Proxy search batch '${request.batchId}' failed. The message is moved to the dead letter queue. " +

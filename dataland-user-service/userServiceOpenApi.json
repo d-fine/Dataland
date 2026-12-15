@@ -384,6 +384,88 @@
         ]
       }
     },
+    "/portfolios/{portfolioId}/proxy-suggestions": {
+      "post": {
+        "tags": [
+          "portfolio-controller"
+        ],
+        "summary": "Request proxy suggestions for all companies in a portfolio.",
+        "description": "Sends a proxy search request for all companies in the portfolio with the given portfolioId. The request is processed asynchronously.",
+        "operationId": "postProxySuggestions",
+        "parameters": [
+          {
+            "name": "portfolioId",
+            "in": "path",
+            "description": "The unique identifier to identify the portfolio.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1e63a842-1e65-43ed-b78a-5e7cec155c28"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successfully sent the proxy search request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxySuggestionRequestResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have the right to access this portfolio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxySuggestionRequestResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Portfolio with given portfolioId not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxySuggestionRequestResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "default-oauth": []
+          },
+          {
+            "default-bearer-auth": []
+          }
+        ]
+      }
+    },
     "/portfolios/support": {
       "post": {
         "tags": [
@@ -1758,6 +1840,22 @@
               "ACCEPTED_ADD",
               "REJECTED"
             ]
+          }
+        }
+      },
+      "ProxySuggestionRequestResponse": {
+        "required": [
+          "batchId",
+          "requestedCompanyCount"
+        ],
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "requestedCompanyCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
