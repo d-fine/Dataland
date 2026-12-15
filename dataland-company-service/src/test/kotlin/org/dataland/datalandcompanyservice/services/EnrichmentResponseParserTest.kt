@@ -18,21 +18,29 @@ class EnrichmentResponseParserTest {
                     .of("""{"fiscalYearEnd":"31-Dec","sector":"Energy"}""", EnrichmentResult("31-Dec", "Energy")),
                 Arguments.of(
                     "```json\n{\"fiscalYearEnd\":\" 30-Jun \",\"sector\":\"health care\"}\n```",
-                    EnrichmentResult("30-Jun", "health care"),
+                    EnrichmentResult("30-Jun", "Health Care"),
                 ),
                 Arguments
                     .of("""{"fiscalYearEnd":"unknown","sector":"Utilities"}""", EnrichmentResult(null, "Utilities")),
                 Arguments
                     .of("""{"sector":"Financials"}""", EnrichmentResult(null, "Financials")),
-                Arguments.of("""{"sector":"public"}""", EnrichmentResult(null, "public")),
-                Arguments.of("""{"sector":"Financial Services"}""", EnrichmentResult(null, "Financial Services")),
+                Arguments.of("""{"sector":"public"}""", EnrichmentResult(null, "Public")),
+                Arguments.of("""{"sector":"Financial Services"}""", EnrichmentResult.NONE),
+                Arguments.of(
+                    """{"fiscalYearEnd":"Not found","sector":"Not found"}""",
+                    EnrichmentResult.NONE,
+                ),
+                Arguments.of(
+                    """{"fiscalYearEnd":"31-Dec","sector":"Not found"}""",
+                    EnrichmentResult("31-Dec", null),
+                ),
                 Arguments
                     .of("""{"fiscalYearEnd":"31-Mar","sector":"UNKNOWN"}""", EnrichmentResult("31-Mar", null)),
                 Arguments.of("""{"fiscalYearEnd":"","sector":"  "}""", EnrichmentResult.NONE),
                 Arguments
-                    .of("""{"fiscalYearEnd":"29-Feb","sector":"Real Estate"}""", EnrichmentResult(null, "Real Estate")),
+                    .of("""{"fiscalYearEnd":"29-Feb","sector":"Real Estate"}""", EnrichmentResult("28-Feb", "Real Estate")),
                 Arguments
-                    .of("""{"fiscalYearEnd":"December 31","sector":"Financial Services"}""", EnrichmentResult(null, "Financial Services")),
+                    .of("""{"fiscalYearEnd":"December 31","sector":"Financial Services"}""", EnrichmentResult.NONE),
                 Arguments
                     .of("""{"fiscalYearEnd":1231,"sector":["Energy"]}""", EnrichmentResult.NONE),
                 Arguments
