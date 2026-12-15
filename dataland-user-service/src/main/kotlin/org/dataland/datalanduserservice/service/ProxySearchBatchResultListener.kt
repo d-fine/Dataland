@@ -80,7 +80,7 @@ class ProxySearchBatchResultListener(
         }
         MessageQueueUtils.rejectMessageOnException {
             try {
-                proxySearchBatchResultHandler.handle(result, correlationId)
+                proxySearchBatchResultHandler.handle(result)
             } catch (exception: Exception) {
                 synchronized(seenBatchIds) { seenBatchIds.remove(result.batchId) }
                 throw exception

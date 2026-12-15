@@ -387,7 +387,7 @@ interface PortfolioApi {
     )
     @ApiResponses(
         value = [
-            ApiResponse(responseCode = "202", description = "Successfully sent the proxy search request."),
+            ApiResponse(responseCode = "200", description = "Successfully sent the proxy search request."),
             ApiResponse(responseCode = "403", description = "You do not have the right to access this portfolio."),
             ApiResponse(responseCode = "404", description = "Portfolio with given portfolioId not found."),
         ],

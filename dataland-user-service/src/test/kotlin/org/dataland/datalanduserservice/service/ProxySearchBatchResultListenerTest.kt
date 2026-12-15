@@ -29,7 +29,7 @@ class ProxySearchBatchResultListenerTest {
     fun `a result is handed to the handler`() {
         listener.processProxySearchBatchCompletedMessage(payload(), type, "corr")
 
-        verify(handler).handle(result, "corr")
+        verify(handler).handle(result)
     }
 
     @Test
@@ -37,17 +37,17 @@ class ProxySearchBatchResultListenerTest {
         listener.processProxySearchBatchCompletedMessage(payload(), type, "corr")
         listener.processProxySearchBatchCompletedMessage(payload(), type, "corr2")
 
-        verify(handler, times(1)).handle(any(), any())
+        verify(handler, times(1)).handle(any())
     }
 
     @Test
     fun `a batch whose handling failed can be redelivered`() {
-        whenever(handler.handle(any(), any())).doThrow(IllegalStateException("boom")).thenAnswer { }
+        whenever(handler.handle(any())).doThrow(IllegalStateException("boom")).thenReturn(emptyList())
 
         assertThrows<MessageQueueRejectException> { listener.processProxySearchBatchCompletedMessage(payload(), type, "corr") }
         listener.processProxySearchBatchCompletedMessage(payload(), type, "corr")
 
-        verify(handler, times(2)).handle(any(), any())
+        verify(handler, times(2)).handle(any())
     }
 
     @Test
@@ -57,6 +57,6 @@ class ProxySearchBatchResultListenerTest {
         assertThrows<MessageQueueRejectException> {
             listener.processProxySearchBatchCompletedMessage(payload(result.copy(batchId = " ")), type, "corr")
         }
-        verify(handler, never()).handle(any(), any())
+        verify(handler, never()).handle(any())
     }
 }
