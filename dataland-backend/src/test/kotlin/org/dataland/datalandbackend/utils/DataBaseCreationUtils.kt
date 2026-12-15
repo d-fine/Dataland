@@ -1,6 +1,5 @@
 package org.dataland.datalandbackend.utils
 
-import org.dataland.datalandbackend.entities.CompanyIdentifierEntity
 import org.dataland.datalandbackend.entities.DataMetaInformationEntity
 import org.dataland.datalandbackend.entities.DataPointMetaInformationEntity
 import org.dataland.datalandbackend.entities.StoredCompanyEntity
@@ -39,47 +38,35 @@ class DataBaseCreationUtils(
     /**
      * Wrapper function to enable simple company storage in the database with default values, which can be overridden.
      */
-    @Suppress("LongParameterList")
     fun storeCompany(
         companyId: String = DEFAULT_COMPANY_ID,
         companyName: String = "Test Company",
-        companyAlternativeNames: List<String>? = null,
-        companyContactDetails: List<String>? = null,
-        companyLegalForm: String? = null,
         headquarters: String = "Berlin",
-        headquartersPostalCode: String? = null,
         fiscalYearEnd: String? = null,
-        reportingPeriodShift: Int? = null,
         sector: String? = null,
-        sectorCodeWz: String? = null,
-        identifiers: MutableList<CompanyIdentifierEntity> = mutableListOf(),
-        parentCompanyLei: String? = null,
-        dataRegisteredByDataland: MutableList<DataMetaInformationEntity> = mutableListOf(),
         countryCode: String = "DE",
         isTeaserCompany: Boolean = false,
-        website: String? = null,
-        associatedSubdomains: List<String>? = null,
     ): StoredCompanyEntity =
         storedCompanyRepository.saveAndFlush(
             StoredCompanyEntity(
                 companyId = companyId,
                 companyName = companyName,
-                companyAlternativeNames = companyAlternativeNames,
-                companyContactDetails = companyContactDetails,
-                companyLegalForm = companyLegalForm,
+                companyAlternativeNames = null,
+                companyContactDetails = null,
+                companyLegalForm = null,
                 headquarters = headquarters,
-                headquartersPostalCode = headquartersPostalCode,
+                headquartersPostalCode = null,
                 fiscalYearEnd = fiscalYearEnd,
-                reportingPeriodShift = reportingPeriodShift,
+                reportingPeriodShift = null,
                 sector = sector,
-                sectorCodeWz = sectorCodeWz,
-                identifiers = identifiers,
-                parentCompanyLei = parentCompanyLei,
-                dataRegisteredByDataland = dataRegisteredByDataland,
+                sectorCodeWz = null,
+                identifiers = mutableListOf(),
+                parentCompanyLei = null,
+                dataRegisteredByDataland = mutableListOf(),
                 countryCode = countryCode,
                 isTeaserCompany = isTeaserCompany,
-                website = website,
-                associatedSubdomains = associatedSubdomains,
+                website = null,
+                associatedSubdomains = null,
             ),
         )
 
