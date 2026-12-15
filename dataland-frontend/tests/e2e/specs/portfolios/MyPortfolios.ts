@@ -7,6 +7,33 @@ import { assertDefined } from '@/utils/TypeScriptUtils';
 const mediumTimeoutInMs = Number(Cypress.expose('medium_timeout_in_ms') ?? 30000);
 
 /**
+ * Enters a company identifier in the open portfolio dialog, adds it and waits until it is listed.
+ * Must be called within the dialog context. Verifies each step so that a lost input fails visibly.
+ * @param companyId - The company identifier to add.
+ * @param expectedCompanyCount - The number of companies expected in the portfolio after adding.
+ */
+function addCompanyToOpenDialog(companyId: string, expectedCompanyCount: number): void {
+  cy.get('[data-test="company-identifiers-input"]:visible').should('not.be.disabled').clear();
+  cy.get('[data-test="company-identifiers-input"]:visible').type(companyId);
+  cy.get('[data-test="company-identifiers-input"]:visible').should('have.value', companyId);
+  cy.get('[data-test="invalidIdentifierErrorMessage"]:visible').should('not.exist');
+  cy.get('[data-test="portfolio-dialog-add-companies"]:visible').click();
+  cy.wait('@companyValidation').its('response.statusCode').should('equal', 200);
+  cy.get('#existing-company-identifiers li').should('have.length', expectedCompanyCount);
+  cy.get('[data-test="company-identifiers-input"]:visible').should('have.value', '');
+  cy.get('[data-test="invalidIdentifierErrorMessage"]').should('not.exist');
+}
+
+/**
+ * Waits until the open portfolio dialog has finished its opening transition.
+ * After the transition PrimeVue moves the focus to the close button of the dialog. Typing before that moment
+ * loses the input because the focus is taken away while typing.
+ */
+function waitForPortfolioDialogToBeReady(): void {
+  cy.focused().should('have.class', 'p-dialog-close-button');
+}
+
+/**
  * Adds a portfolio via the UI.
  * @param name - The name of the portfolio to add.
  * @param companyId - The company identifier to add.
@@ -16,20 +43,14 @@ function addPortfolio(name: string, companyId: string): void {
     timeout: mediumTimeoutInMs,
   });
   cy.get('.p-dialog').should('have.length', 1);
+  waitForPortfolioDialogToBeReady();
   cy.get('.p-dialog').within(() => {
     cy.get('.p-dialog-header').contains('Add Portfolio');
     cy.get('.portfolio-dialog-content').should('exist');
     cy.get('[data-test="portfolio-name-input"]:visible').type(name);
     cy.get('[data-test="portfolio-dialog-save-button"]').should('be.disabled');
     cy.get('[data-test="invalidIdentifierErrorMessage"]').should('not.exist');
-    cy.get('[data-test="company-identifiers-input"]:visible').should('not.be.disabled').type(companyId);
-    cy.get('[data-test="company-identifiers-input"]:visible').should('have.value', companyId);
-    cy.get('[data-test="invalidIdentifierErrorMessage"]:visible').should('not.exist');
-    cy.get('[data-test="portfolio-dialog-add-companies"]').click();
-    cy.wait('@companyValidation');
-    cy.get('#existing-company-identifiers li').should('have.length', 1);
-    cy.get('[data-test="company-identifiers-input"]:visible').should('have.value', '');
-    cy.get('[data-test="invalidIdentifierErrorMessage"]').should('not.exist');
+    addCompanyToOpenDialog(companyId, 1);
     cy.get('[data-test="portfolio-dialog-save-button"]').should('not.be.disabled');
     cy.get('[data-test="portfolio-dialog-save-button"]').click({
       timeout: mediumTimeoutInMs,
@@ -158,16 +179,14 @@ describeIf(
       });
       cy.get('.p-dialog').within(() => {
         cy.get('.p-dialog-header').contains('Edit Portfolio');
+        waitForPortfolioDialogToBeReady();
         cy.get('.portfolio-dialog-content').within(() => {
           cy.get('[data-test="portfolio-name-input"]:visible').click();
           cy.get('[data-test="portfolio-name-input"]:visible').type('{selectAll}{backspace}');
           cy.get('[data-test="portfolio-name-input"]:visible').should('have.value', '');
           cy.get('[data-test="portfolio-name-input"]:visible').type(editedSecondPortfolioName);
           cy.get('[data-test="portfolio-name-input"]:visible').should('have.value', editedSecondPortfolioName);
-          cy.get('[data-test="company-identifiers-input"]').type(permIdOfSecondCompany);
-          cy.get('[data-test="portfolio-dialog-add-companies"]:visible').click();
-          cy.waitUntil(() => cy.get('[data-test="company-identifiers-input"]:visible').should('be.empty'));
-          cy.get('#existing-company-identifiers li').should('have.length', 2);
+          addCompanyToOpenDialog(permIdOfSecondCompany, 2);
           cy.get('[data-test="portfolio-dialog-save-button"]').click({
             timeout: mediumTimeoutInMs,
           });
