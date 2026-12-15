@@ -23,6 +23,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import java.time.Duration
 import java.time.Instant
@@ -234,6 +235,14 @@ class ProxySearchBatchProcessorTest {
 
         assertEquals(ProxySearchBatchItemStatus.PROXY, result.status)
         assertNull(result.errorReason)
+    }
+
+    @Test
+    fun `an empty batch returns no results and triggers no search`() {
+        val results = buildProcessor().process(batchId, emptyList())
+
+        assertTrue(results.isEmpty())
+        verifyNoInteractions(mockProxyFinderService)
     }
 
     @Test
