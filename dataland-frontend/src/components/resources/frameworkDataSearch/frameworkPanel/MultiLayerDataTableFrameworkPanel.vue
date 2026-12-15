@@ -26,11 +26,12 @@
       :dataAndMetaInfo="sortedDataAndMetaInfo"
       :inReviewMode="inReviewMode"
       :config="
-        editMultiLayerDataTableConfigForHighlightingHiddenFields(
-          displayConfiguration,
-          inReviewMode,
-          hideEmptyFields ?? false
-        )
+        hideEmptyFields
+          ? editMultiLayerDataTableConfigForHighlightingHiddenFieldsHidingEmptyFields(displayConfiguration)
+          : editMultiLayerDataTableConfigForHighlightingHiddenFieldsShowingEmptyFields(
+              displayConfiguration,
+              inReviewMode
+            )
       "
       :ariaLabel="`Datasets of the ${frameworkDisplayName} framework`"
       :hideEmptyFields="hideEmptyFields ?? false"
@@ -64,7 +65,10 @@ import {
   type NuclearAndGasData,
   type SfdrData,
 } from '@clients/backend';
-import { editMultiLayerDataTableConfigForHighlightingHiddenFields } from '@/components/resources/frameworkDataSearch/frameworkPanel/MultiLayerDataTableQaHighlighter';
+import {
+  editMultiLayerDataTableConfigForHighlightingHiddenFieldsHidingEmptyFields,
+  editMultiLayerDataTableConfigForHighlightingHiddenFieldsShowingEmptyFields,
+} from '@/components/resources/frameworkDataSearch/frameworkPanel/MultiLayerDataTableQaHighlighter';
 import { AxiosError } from 'axios';
 import { useGetAllCompanyFrameworkDataQuery } from '@/api-queries/backend/framework-data/useGetAllCompanyFrameworkDataQuery';
 import { useGetFrameworkDataQuery } from '@/api-queries/backend/framework-data/useGetFrameworkDataQuery';
