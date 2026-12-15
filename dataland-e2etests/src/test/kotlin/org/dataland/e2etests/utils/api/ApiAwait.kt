@@ -4,7 +4,6 @@ import org.awaitility.Awaitility
 import org.awaitility.core.ConditionFactory
 import org.springframework.http.HttpStatus
 import java.util.concurrent.TimeUnit
-import kotlin.reflect.KProperty1
 
 /**
  * Utility class for waiting for API responses.
@@ -16,10 +15,9 @@ object ApiAwait {
     ): Boolean {
         val isApiError = exception.javaClass.simpleName == "ClientException" || exception.javaClass.simpleName == "ServerException"
         if (!isApiError) return false
-        val statusCodeProperty =
-            exception::class.members.first { it.name == "statusCode" } as? KProperty1<Any, *>
+        val statusCode =
+            exception.javaClass.getMethod("getStatusCode").invoke(exception) as? Int
                 ?: throw IllegalArgumentException("Exception does not have a statusCode property")
-        val statusCode = statusCodeProperty.get(exception) as Int
 
         return HttpStatus.valueOf(statusCode) in allowedCodes
     }
