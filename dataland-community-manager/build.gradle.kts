@@ -46,7 +46,7 @@ dependencies {
     implementation(Spring.boot.actuator)
     implementation(Spring.boot.data.jpa)
     implementation(Spring.boot.validation)
-    implementation(Spring.boot.amqp)
+    implementation(libs.spring.boot.starter.rabbitmq)
     implementation(project(":dataland-keycloak-adapter"))
     implementation(libs.jackson.kotlin)
     implementation(libs.flyway)
