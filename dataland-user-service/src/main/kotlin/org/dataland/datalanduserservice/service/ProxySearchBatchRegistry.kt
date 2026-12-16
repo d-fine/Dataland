@@ -11,13 +11,13 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Keeps track of the proxy search batches the user service is currently waiting for, so that the result message of
- * a batch can be handed to the request that is waiting for it. At most one batch per portfolio is pending: a request
- * for a portfolio whose batch is still running waits for that batch instead of starting another one.
+ * a batch can be handed to the request that is waiting for it. Every request gets its own batch with a new batch ID,
+ * also if another batch of the same portfolio is still pending. Running the batches one after another is the
+ * responsibility of the caller.
  *
  * The registry lives in the memory of the instance. This is sufficient as long as the user service runs as a single
  * instance. With several instances, the result message would have to reach the instance that waits for it.
- * @param timeout the time after which a pending batch is considered lost, so that a result that never arrives does
- *  not block the portfolio forever
+ * @param timeout the time after which a request stops waiting for its batch, counted from the creation of the batch
  */
 @Component
 class ProxySearchBatchRegistry(
@@ -36,50 +36,37 @@ class ProxySearchBatchRegistry(
         internal val createdAt: Instant = Instant.now(),
     )
 
-    /**
-     * The outcome of [register].
-     * @param batch the batch to wait for
-     * @param isNew true if the batch was newly created and its request still has to be published by the caller;
-     *  false if the caller joined a batch that is already running
-     */
-    data class Registration(
-        val batch: PendingBatch,
-        val isNew: Boolean,
-    )
-
     /** The time after which a request stops waiting for a batch. */
     val waitingTimeout: Duration get() = timeout
 
-    private val pendingByPortfolioId = mutableMapOf<String, PendingBatch>()
+    private val pendingByBatchId = mutableMapOf<String, PendingBatch>()
 
     /**
-     * Registers a batch for the portfolio or joins the pending batch of the portfolio.
+     * Registers a new batch with a new batch ID for the portfolio.
      * @param portfolioId the ID of the portfolio
      */
     @Synchronized
-    fun register(portfolioId: String): Registration {
-        val existing = pendingByPortfolioId[portfolioId]
-        if (existing != null && !existing.result.isDone && !isExpired(existing)) return Registration(existing, false)
+    fun register(portfolioId: String): PendingBatch {
         val batch = PendingBatch(UUID.randomUUID().toString(), portfolioId)
-        pendingByPortfolioId[portfolioId] = batch
-        return Registration(batch, true)
+        pendingByBatchId[batch.batchId] = batch
+        return batch
     }
 
     /**
-     * Hands the result of a batch to the requests waiting for it.
+     * Hands the result of a batch to the request waiting for it.
      * @param result the result message of the batch
      * @return false if no request waits for the batch (e.g. because it is a late or duplicate result), true otherwise
      */
     @Synchronized
     fun complete(result: ProxySearchBatchCompletedPayload): Boolean {
-        val pending = pendingByPortfolioId[result.portfolioId]?.takeIf { it.batchId == result.batchId } ?: return false
-        pendingByPortfolioId.remove(result.portfolioId)
+        val pending = pendingByBatchId[result.batchId]?.takeIf { it.portfolioId == result.portfolioId } ?: return false
+        pendingByBatchId.remove(pending.batchId)
         return pending.result.complete(result)
     }
 
     /**
-     * Removes the batch from the registry if it is still the pending batch of its portfolio, and fails the waiting
-     * requests with the given reason. Used if the request of the batch could not be published.
+     * Removes the batch from the registry and fails the waiting request with the given reason. Used if the request of
+     * the batch could not be published.
      * @param batch the batch to remove
      * @param reason the reason the batch is abandoned
      */
@@ -88,13 +75,21 @@ class ProxySearchBatchRegistry(
         batch: PendingBatch,
         reason: Throwable,
     ) {
-        if (pendingByPortfolioId[batch.portfolioId] === batch) pendingByPortfolioId.remove(batch.portfolioId)
+        pendingByBatchId.remove(batch.batchId)
         batch.result.completeExceptionally(reason)
     }
 
     /**
-     * Waits for the result of the batch, but at most until the batch expires. A request that joined a running batch
-     * therefore only waits for the remaining time of the batch.
+     * Removes the batch from the registry, so that a result arriving later is ignored.
+     * @param batch the batch to remove
+     */
+    @Synchronized
+    fun remove(batch: PendingBatch) {
+        pendingByBatchId.remove(batch.batchId)
+    }
+
+    /**
+     * Waits for the result of the batch, but at most until the batch expires.
      * @param batch the batch to wait for
      * @return the result message of the batch
      * @throws java.util.concurrent.TimeoutException if the result did not arrive in time
@@ -104,6 +99,4 @@ class ProxySearchBatchRegistry(
         val remaining = Duration.between(Instant.now(), batch.createdAt.plus(timeout))
         return batch.result.get(remaining.toMillis().coerceAtLeast(0), TimeUnit.MILLISECONDS)
     }
-
-    private fun isExpired(batch: PendingBatch) = batch.createdAt.plus(timeout).isBefore(Instant.now())
 }

@@ -8,6 +8,8 @@ import org.dataland.datalanduserservice.exceptions.PortfolioNotFoundApiException
 import org.dataland.datalanduserservice.model.BasePortfolio
 import org.dataland.datalanduserservice.model.ProxySuggestionsResponse
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -90,47 +92,56 @@ class ProxySuggestionServiceTest {
     @Test
     fun `a missing result leads to ServiceUnavailableApiException and a repeated request starts a new batch`() {
         mockPortfolio()
-        val (service, _) = service(Duration.ofMillis(100))
+        val (service, registry) = service(Duration.ofMillis(100))
 
         val exception = assertThrows<ServiceUnavailableApiException> { service.getProxySuggestions(portfolioId, "corr") }
         assertTrue(exception.message.contains("did not finish"))
-        Thread.sleep(50)
         assertThrows<ServiceUnavailableApiException> { service.getProxySuggestions(portfolioId, "corr") }
 
-        verify(publisher, times(2)).publishProxySearchBatchRequest(any(), any(), any(), any())
+        val batchIds = argumentCaptor<String>()
+        verify(publisher, times(2)).publishProxySearchBatchRequest(batchIds.capture(), any(), any(), any())
+        assertNotEquals(batchIds.firstValue, batchIds.secondValue)
+        assertFalse(registry.complete(resultFor(batchIds.firstValue)))
         verify(filter, never()).filter(any())
     }
 
     @Test
-    fun `a failure to publish leads to ServiceUnavailableApiException and frees the portfolio`() {
+    fun `a failure to publish leads to ServiceUnavailableApiException and releases the lock`() {
         mockPortfolio()
         val (service, registry) = service()
         doThrow(IllegalStateException("broker down")).whenever(publisher).publishProxySearchBatchRequest(any(), any(), any(), any())
 
-        assertThrows<ServiceUnavailableApiException> { service.getProxySuggestions(portfolioId, "corr") }
+        assertThrows<ServiceUnavailableApiException> { service.getProxySuggestions(portfolioId, "corr-1") }
+        assertThrows<ServiceUnavailableApiException> { service.getProxySuggestions(portfolioId, "corr-2") }
 
-        assertTrue(registry.register(portfolioId).isNew)
+        val batchIds = argumentCaptor<String>()
+        verify(publisher, times(2)).publishProxySearchBatchRequest(batchIds.capture(), any(), any(), any())
+        assertFalse(registry.complete(resultFor(batchIds.firstValue)))
     }
 
     @Test
-    fun `a request for a portfolio with a running search joins it and does not publish again`() {
+    fun `requests for the same portfolio get their own batches and are processed one after another`() {
         mockPortfolio()
         val (service, registry) = service()
         whenever(filter.filter(any())).thenReturn(response)
         val executor = Executors.newFixedThreadPool(2)
         try {
             val first = executor.submit<ProxySuggestionsResponse> { service.getProxySuggestions(portfolioId, "corr-1") }
-            Thread.sleep(100)
+            Thread.sleep(200)
             val second = executor.submit<ProxySuggestionsResponse> { service.getProxySuggestions(portfolioId, "corr-2") }
-            Thread.sleep(100)
-            val batchId = argumentCaptor<String>()
-            verify(publisher, times(1)).publishProxySearchBatchRequest(batchId.capture(), any(), any(), any())
+            Thread.sleep(200)
+            val batchIds = argumentCaptor<String>()
+            verify(publisher, times(1)).publishProxySearchBatchRequest(batchIds.capture(), any(), any(), any())
 
-            registry.complete(resultFor(batchId.firstValue))
-
+            registry.complete(resultFor(batchIds.firstValue))
             assertEquals(response, first.get(2, TimeUnit.SECONDS))
+            Thread.sleep(200)
+            val allBatchIds = argumentCaptor<String>()
+            verify(publisher, times(2)).publishProxySearchBatchRequest(allBatchIds.capture(), any(), any(), any())
+            assertNotEquals(allBatchIds.firstValue, allBatchIds.secondValue)
+
+            registry.complete(resultFor(allBatchIds.secondValue))
             assertEquals(response, second.get(2, TimeUnit.SECONDS))
-            verify(publisher, times(1)).publishProxySearchBatchRequest(any(), any(), any(), any())
         } finally {
             executor.shutdownNow()
         }

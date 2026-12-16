@@ -27,7 +27,7 @@ class ProxySearchBatchResultListenerTest {
 
     @Test
     fun `a result is handed to the waiting request`() {
-        val batch = registry.register("portfolio-1").batch
+        val batch = registry.register("portfolio-1")
         val result = result(batch)
 
         listener.processProxySearchBatchCompletedMessage(payload(result), type, "corr")
@@ -37,7 +37,7 @@ class ProxySearchBatchResultListenerTest {
 
     @Test
     fun `a result nobody waits for is ignored without an error`() {
-        val batch = registry.register("portfolio-1").batch
+        val batch = registry.register("portfolio-1")
         listener.processProxySearchBatchCompletedMessage(payload(result(batch)), type, "corr")
 
         listener.processProxySearchBatchCompletedMessage(payload(result(batch)), type, "corr2")
@@ -50,7 +50,7 @@ class ProxySearchBatchResultListenerTest {
 
     @Test
     fun `wrong type, malformed payload and empty batch ID are rejected`() {
-        val batch = registry.register("portfolio-1").batch
+        val batch = registry.register("portfolio-1")
         assertThrows<MessageQueueRejectException> {
             listener
                 .processProxySearchBatchCompletedMessage(payload(result(batch)), "wrong", "corr")
