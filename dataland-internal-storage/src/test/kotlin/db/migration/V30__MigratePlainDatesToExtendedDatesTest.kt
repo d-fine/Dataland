@@ -102,8 +102,7 @@ class V30__MigratePlainDatesToExtendedDatesTest : BaseFlywayMigrationTest() {
         }
     }
 
-    @Suppress("UnusedPrivateMember")
-    private fun dataPointTypesProvider() = expectedRenamingReversed.keys
+    fun dataPointTypesProvider() = expectedRenamingReversed.keys
 
     @ParameterizedTest()
     @MethodSource("dataPointTypesProvider")

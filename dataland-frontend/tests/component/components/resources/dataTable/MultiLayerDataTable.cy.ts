@@ -9,7 +9,7 @@ import {
   getSectionHeadAndCheckIconForHiddenDisplay,
   getSectionHead,
 } from '@sharedUtils/components/resources/dataTable/MultiLayerDataTableTestUtils';
-import { editMultiLayerDataTableConfigForHighlightingHiddenFields } from '@/components/resources/frameworkDataSearch/frameworkPanel/MultiLayerDataTableQaHighlighter';
+import { editMultiLayerDataTableConfigForHighlightingHiddenFieldsShowingEmptyFields } from '@/components/resources/frameworkDataSearch/frameworkPanel/MultiLayerDataTableQaHighlighter';
 import { DataTypeEnum, QaStatus } from '@clients/backend';
 import { type DataAndMetaInformation } from '@/api-models/DataAndMetaInformation';
 describe('Tests for the MultiLayerDataTable component', () => {
@@ -275,7 +275,10 @@ describe('Tests for the MultiLayerDataTable component', () => {
     cy.mountWithPlugins(MultiLayerDataTable, {
       // @ts-ignore
       props: {
-        config: editMultiLayerDataTableConfigForHighlightingHiddenFields(dummyFrameworkMLDTConfig, true, false),
+        config: editMultiLayerDataTableConfigForHighlightingHiddenFieldsShowingEmptyFields(
+          dummyFrameworkMLDTConfig,
+          true
+        ),
         dataAndMetaInfo: [dummyFrameworkTestDataAndMetaInfo3],
         inReviewMode: true,
       },

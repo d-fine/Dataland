@@ -3,7 +3,6 @@ package org.dataland.datasourcingservice.utils
 import org.dataland.datalandbackend.openApiClient.model.BasicCompanyInformation
 import org.dataland.datalandbackend.openApiClient.model.CompanyIdentifierValidationResult
 import org.dataland.datasourcingservice.entities.DataSourcingEntity
-import org.dataland.datasourcingservice.entities.ExpectedPublicationDateOfDocument
 import org.dataland.datasourcingservice.entities.RequestEntity
 import org.dataland.datasourcingservice.model.enums.DataSourcingState
 import org.dataland.datasourcingservice.model.enums.RequestPriority
@@ -11,7 +10,6 @@ import org.dataland.datasourcingservice.model.enums.RequestState
 import org.dataland.datasourcingservice.repositories.DataSourcingRepository
 import org.dataland.datasourcingservice.repositories.RequestRepository
 import org.mockito.kotlin.mock
-import java.time.LocalDate
 import java.util.UUID
 
 const val COMPANY_ID_1 = "b1234a45-204a-4ec2-9617-f4646cd44524"
@@ -67,33 +65,27 @@ class DataBaseCreationUtils(
      * Wrapper function to enable simple request storage in the database with default values,
      * which can be overridden.
      */
-    @Suppress("LongParameterList")
     fun storeRequest(
         requestId: UUID = UUID.randomUUID(),
-        companyId: UUID = UUID.fromString(COMPANY_ID_1),
-        reportingPeriod: String = REPORTING_PERIOD_1,
-        dataType: String = DATA_TYPE_1,
+        dataDimension: TestDataDimension = TestDataDimension(),
         userId: UUID = UUID.randomUUID(),
         creationTimestamp: Long = 0L,
-        memberComment: String? = null,
         adminComment: String? = null,
-        lastModifiedDate: Long = 0L,
-        requestPriority: RequestPriority = RequestPriority.High,
         state: RequestState = RequestState.valueOf(REQUEST_STATE_1),
         dataSourcingEntity: DataSourcingEntity? = null,
     ): RequestEntity =
         requestRepository.saveAndFlush(
             RequestEntity(
                 id = requestId,
-                companyId = companyId,
-                reportingPeriod = reportingPeriod,
-                dataType = dataType,
+                companyId = dataDimension.companyId,
+                reportingPeriod = dataDimension.reportingPeriod,
+                dataType = dataDimension.dataType,
                 userId = userId,
                 creationTimestamp = creationTimestamp,
-                memberComment = memberComment,
+                memberComment = null,
                 adminComment = adminComment,
-                lastModifiedDate = lastModifiedDate,
-                requestPriority = requestPriority,
+                lastModifiedDate = 0L,
+                requestPriority = RequestPriority.High,
                 state = state,
                 dataSourcingEntity = dataSourcingEntity,
             ),
@@ -103,21 +95,14 @@ class DataBaseCreationUtils(
      * Wrapper function to enable simple data sourcing storage in the database with default values,
      * which can be overridden.
      */
-    @Suppress("LongParameterList")
     fun storeDataSourcing(
         dataSourcingId: UUID = UUID.randomUUID(),
         companyId: UUID = UUID.fromString(COMPANY_ID_1),
         reportingPeriod: String = REPORTING_PERIOD_1,
         dataType: String = DATA_TYPE_1,
         state: DataSourcingState = DataSourcingState.valueOf(DATA_SOURCING_STATE_1),
-        documentIds: Set<String> = emptySet(),
-        expectedPublicationDatesOfDocuments: Set<ExpectedPublicationDateOfDocument> = emptySet(),
-        dateOfNextDocumentSourcingAttempt: LocalDate? = null,
         documentCollector: UUID? = null,
         dataExtractor: UUID? = null,
-        adminComment: String? = null,
-        priority: Int = 10,
-        associatedRequests: MutableSet<RequestEntity> = mutableSetOf(),
     ): DataSourcingEntity =
         dataSourcingRepository.saveAndFlush(
             DataSourcingEntity(
@@ -126,14 +111,23 @@ class DataBaseCreationUtils(
                 reportingPeriod = reportingPeriod,
                 dataType = dataType,
                 state = state,
-                documentIds = documentIds,
-                expectedPublicationDatesOfDocuments = expectedPublicationDatesOfDocuments,
-                dateOfNextDocumentSourcingAttempt = dateOfNextDocumentSourcingAttempt,
+                documentIds = emptySet(),
+                expectedPublicationDatesOfDocuments = emptySet(),
+                dateOfNextDocumentSourcingAttempt = null,
                 documentCollector = documentCollector,
                 dataExtractor = dataExtractor,
-                adminComment = adminComment,
-                priority = priority,
-                associatedRequests = associatedRequests,
+                adminComment = null,
+                priority = 10,
+                associatedRequests = mutableSetOf(),
             ),
         )
 }
+
+/**
+ * Identifies the data dimension (company, reporting period and data type) of a request created in tests.
+ */
+data class TestDataDimension(
+    val companyId: UUID = UUID.fromString(COMPANY_ID_1),
+    val reportingPeriod: String = REPORTING_PERIOD_1,
+    val dataType: String = DATA_TYPE_1,
+)

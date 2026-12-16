@@ -1,6 +1,5 @@
 package org.dataland.datalandbackend.utils
 
-import org.dataland.datalandbackend.entities.CompanyIdentifierEntity
 import org.dataland.datalandbackend.entities.DataMetaInformationEntity
 import org.dataland.datalandbackend.entities.DataPointMetaInformationEntity
 import org.dataland.datalandbackend.entities.StoredCompanyEntity
@@ -39,101 +38,81 @@ class DataBaseCreationUtils(
     /**
      * Wrapper function to enable simple company storage in the database with default values, which can be overridden.
      */
-    @Suppress("LongParameterList")
     fun storeCompany(
         companyId: String = DEFAULT_COMPANY_ID,
         companyName: String = "Test Company",
-        companyAlternativeNames: List<String>? = null,
-        companyContactDetails: List<String>? = null,
-        companyLegalForm: String? = null,
         headquarters: String = "Berlin",
-        headquartersPostalCode: String? = null,
         fiscalYearEnd: String? = null,
-        reportingPeriodShift: Int? = null,
         sector: String? = null,
-        sectorCodeWz: String? = null,
-        identifiers: MutableList<CompanyIdentifierEntity> = mutableListOf(),
-        parentCompanyLei: String? = null,
-        dataRegisteredByDataland: MutableList<DataMetaInformationEntity> = mutableListOf(),
         countryCode: String = "DE",
         isTeaserCompany: Boolean = false,
-        website: String? = null,
-        associatedSubdomains: List<String>? = null,
     ): StoredCompanyEntity =
         storedCompanyRepository.saveAndFlush(
             StoredCompanyEntity(
                 companyId = companyId,
                 companyName = companyName,
-                companyAlternativeNames = companyAlternativeNames,
-                companyContactDetails = companyContactDetails,
-                companyLegalForm = companyLegalForm,
+                companyAlternativeNames = null,
+                companyContactDetails = null,
+                companyLegalForm = null,
                 headquarters = headquarters,
-                headquartersPostalCode = headquartersPostalCode,
+                headquartersPostalCode = null,
                 fiscalYearEnd = fiscalYearEnd,
-                reportingPeriodShift = reportingPeriodShift,
+                reportingPeriodShift = null,
                 sector = sector,
-                sectorCodeWz = sectorCodeWz,
-                identifiers = identifiers,
-                parentCompanyLei = parentCompanyLei,
-                dataRegisteredByDataland = dataRegisteredByDataland,
+                sectorCodeWz = null,
+                identifiers = mutableListOf(),
+                parentCompanyLei = null,
+                dataRegisteredByDataland = mutableListOf(),
                 countryCode = countryCode,
                 isTeaserCompany = isTeaserCompany,
-                website = website,
-                associatedSubdomains = associatedSubdomains,
+                website = null,
+                associatedSubdomains = null,
             ),
         )
 
     /**
      * Wrapper function to enable simple dataset metadata storage in the database with default values, which can be overridden.
      */
-    @Suppress("LongParameterList")
     fun storeDatasetMetaData(
-        dataId: String = getUUID(),
         company: StoredCompanyEntity = defaultCompany,
         dataType: String = DEFAULT_FRAMEWORK,
-        uploaderUserId: String = getUUID(),
         uploadTime: Long = getCurrentTime(),
         reportingPeriod: String = DEFAULT_REPORTING_PERIOD,
         currentlyActive: Boolean? = true,
-        qaStatus: QaStatus = defaultQaStatus,
     ): DataMetaInformationEntity =
         dataMetaInformationRepository.saveAndFlush(
             DataMetaInformationEntity(
-                dataId = dataId,
+                dataId = getUUID(),
                 company = company,
                 dataType = dataType,
-                uploaderUserId = uploaderUserId,
+                uploaderUserId = getUUID(),
                 uploadTime = uploadTime,
                 reportingPeriod = reportingPeriod,
                 currentlyActive = currentlyActive,
-                qaStatus = qaStatus,
+                qaStatus = defaultQaStatus,
             ),
         )
 
     /**
      * Wrapper function to enable simple data point metadata storage in the database with default values, which can be overridden.
      */
-    @Suppress("LongParameterList")
     fun storeDataPointMetaData(
-        dataPointId: String = getUUID(),
         companyId: String = DEFAULT_COMPANY_ID,
         dataPointType: String = DEFAULT_DATA_POINT_TYPE,
         reportingPeriod: String = DEFAULT_REPORTING_PERIOD,
-        uploaderUserId: String = getUUID(),
         uploadTime: Long = getCurrentTime(),
         currentlyActive: Boolean? = true,
-        qaStatus: QaStatus = defaultQaStatus,
     ) {
         dataPointMetaInformationRepository.saveAndFlush(
             DataPointMetaInformationEntity(
-                dataPointId = dataPointId,
+                dataPointId = getUUID(),
                 companyId = companyId,
                 dataPointType = dataPointType,
                 reportingPeriod = reportingPeriod,
-                uploaderUserId = uploaderUserId,
+                uploaderUserId = getUUID(),
                 uploadTime = uploadTime,
                 currentlyActive = currentlyActive,
-                qaStatus = qaStatus,
+                qaStatus = defaultQaStatus,
             ),
         )
     }

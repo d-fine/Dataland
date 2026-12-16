@@ -10,8 +10,7 @@ import org.junit.jupiter.params.provider.MethodSource
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class InheritedRolesUtilsTest {
-    @Suppress("UnusedPrivateMember") // detekt wrongly thinks this function is unused
-    private fun companyRightsListSource(): List<Arguments> =
+    fun companyRightsListSource(): List<Arguments> =
         listOf(
             Arguments.of(emptyList<CompanyRight>()),
             Arguments.of(listOf(CompanyRight.Member)),

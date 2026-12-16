@@ -13,6 +13,7 @@ describe('Component tests for the UploadDocumentsForm', () => {
         };
       },
     });
+    cy.get("div[data-test='upload-documents-UploadReports']").should('exist');
     uploadDocuments.errorMessage().should('not.exist');
     uploadDocuments.selectDummyFile('justRight', maximumAcceptedFileSize);
     uploadDocuments.errorMessage().should('not.exist');

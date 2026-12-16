@@ -12,7 +12,7 @@ import java.util.UUID
  * Defines the restful dataland email service API
  */
 
-interface EmailApi {
+fun interface EmailApi {
     /**
      * Unsubscribes an email address from email communications based on the provided UUID.
      *
