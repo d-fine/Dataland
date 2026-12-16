@@ -37,10 +37,8 @@ class ProxySuggestionFilterTest {
     private fun suggestion(
         companyId: String,
         proxyCompanyId: String,
-        previousProxyCompanyId: String? = null,
-        previousDecision: ProxyCompanyReplacementDecision? = null,
         parentName: String? = null,
-    ) = PortfolioProxySuggestion(companyId, proxyCompanyId, parentName, previousProxyCompanyId, previousDecision)
+    ) = PortfolioProxySuggestion(companyId, proxyCompanyId, parentName)
 
     private fun mockStored(vararg rows: ProxyCompanyReplacementEmbeddable) {
         whenever(portfolioRepository.findProxyCompanyReplacements(any(), any())).thenReturn(rows.toList())
@@ -115,7 +113,7 @@ class ProxySuggestionFilterTest {
     }
 
     @Test
-    fun `a different proxy for a company with a stored decision is suggested together with the stored decision`() {
+    fun `a different proxy for a company with a stored decision is suggested again`() {
         mockStored(
             ProxyCompanyReplacementEmbeddable("a", "x", ProxyCompanyReplacementDecision.REJECTED),
             ProxyCompanyReplacementEmbeddable("b", "x", ProxyCompanyReplacementDecision.ACCEPTED_ADD),
@@ -125,27 +123,7 @@ class ProxySuggestionFilterTest {
 
         val response = filter.filter(payload(proxy("a", "y"), proxy("b", "y"), proxy("c", "y"), proxy("d", "y")))
 
-        assertEquals(
-            listOf(
-                suggestion("a", "y", "x", ProxyCompanyReplacementDecision.REJECTED),
-                suggestion("b", "y", "x", ProxyCompanyReplacementDecision.ACCEPTED_ADD),
-                suggestion("c", "y", "x", ProxyCompanyReplacementDecision.ACCEPTED_REPLACE),
-                suggestion("d", "y", "x", null),
-            ),
-            response.suggestions,
-        )
-    }
-
-    @Test
-    fun `an active stored replacement takes precedence over rejected ones as previous proxy`() {
-        mockStored(
-            ProxyCompanyReplacementEmbeddable("a", "rejected", ProxyCompanyReplacementDecision.REJECTED),
-            ProxyCompanyReplacementEmbeddable("a", "accepted", ProxyCompanyReplacementDecision.ACCEPTED_ADD),
-        )
-
-        val response = filter.filter(payload(proxy("a", "new")))
-
-        assertEquals(listOf(suggestion("a", "new", "accepted", ProxyCompanyReplacementDecision.ACCEPTED_ADD)), response.suggestions)
+        assertEquals(listOf(suggestion("a", "y"), suggestion("b", "y"), suggestion("c", "y"), suggestion("d", "y")), response.suggestions)
     }
 
     @Test

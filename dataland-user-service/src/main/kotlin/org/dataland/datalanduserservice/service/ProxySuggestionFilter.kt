@@ -6,7 +6,6 @@ import org.dataland.datalandmessagequeueutils.model.ProxySearchBatchItemStatus
 import org.dataland.datalanduserservice.entity.ProxyCompanyReplacementEmbeddable
 import org.dataland.datalanduserservice.model.PortfolioProxySuggestion
 import org.dataland.datalanduserservice.model.ProxySuggestionsResponse
-import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.datalanduserservice.repository.PortfolioRepository
 import org.springframework.stereotype.Service
 
@@ -16,9 +15,7 @@ import org.springframework.stereotype.Service
  * - A pair that is already stored in the portfolio is not suggested again, whatever its decision is (accepted,
  *   rejected or active without a recorded decision).
  * - If a different proxy company is stored for the same proxied company (e.g. the owner rejected or accepted another
- *   one before), the new proxy company is suggested, so that the owner can decide again. The stored proxy company
- *   and its decision are passed along. A search is only repeated once the stored result is outdated, see the
- *   company service.
+ *   one before), the new proxy company is suggested, so that the owner can decide again.
  * - Companies without a proxy (SELF, NO_PROXY) have no suggestion. Failed companies are reported separately.
  */
 @Service
@@ -36,16 +33,8 @@ class ProxySuggestionFilter(
         val suggestions =
             proxyResults.mapNotNull { item ->
                 val proxyCompanyId = checkNotNull(item.proxyCompanyId)
-                val stored = storedByProxiedCompany[item.companyId].orEmpty()
-                if (stored.any { it.proxyCompanyId == proxyCompanyId }) return@mapNotNull null
-                val previous = stored.firstOrNull { it.decision != ProxyCompanyReplacementDecision.REJECTED } ?: stored.firstOrNull()
-                PortfolioProxySuggestion(
-                    proxiedCompanyId = item.companyId,
-                    proxyCompanyId = proxyCompanyId,
-                    parentName = item.parentName,
-                    previousProxyCompanyId = previous?.proxyCompanyId,
-                    previousDecision = previous?.decision,
-                )
+                val isAlreadyStored = storedByProxiedCompany[item.companyId].orEmpty().any { it.proxyCompanyId == proxyCompanyId }
+                PortfolioProxySuggestion(item.companyId, proxyCompanyId, item.parentName).takeUnless { isAlreadyStored }
             }
         return ProxySuggestionsResponse(
             portfolioId = result.portfolioId,

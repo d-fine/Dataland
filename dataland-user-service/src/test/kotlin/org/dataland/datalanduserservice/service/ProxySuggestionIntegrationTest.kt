@@ -153,9 +153,7 @@ class ProxySuggestionIntegrationTest
             assertEquals(listOf(failingCompany), response.failedCompanyIds)
             assertEquals(
                 listOf(
-                    PortfolioProxySuggestion(
-                        acceptedCompany, "proxy-new", "Parent", "proxy-accepted", ProxyCompanyReplacementDecision.ACCEPTED_ADD,
-                    ),
+                    PortfolioProxySuggestion(acceptedCompany, "proxy-new", "Parent"),
                     PortfolioProxySuggestion(undecidedCompany, "proxy-undecided", "Parent"),
                 ),
                 response.suggestions,

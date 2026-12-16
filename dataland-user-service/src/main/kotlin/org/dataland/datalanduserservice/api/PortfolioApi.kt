@@ -382,11 +382,7 @@ interface PortfolioApi {
     @Operation(
         summary = "Get proxy suggestions for all companies in a portfolio.",
         description =
-            "Searches a proxy company for all companies in the portfolio with the given portfolioId and returns the " +
-                "suggestions on which the portfolio owner has not decided yet. Suggestions for a pair of proxied and " +
-                "proxy company that is already stored in the portfolio are left out, a different proxy company for a " +
-                "company with a stored decision is suggested again. The request waits for the result of the search " +
-                "(up to 20 minutes). Recent results are reused, so only companies without a recent result are searched.",
+            "Searches proxy companies for all companies in the portfolio and returns the suggestions not yet decided on.",
     )
     @ApiResponses(
         value = [
@@ -397,7 +393,7 @@ interface PortfolioApi {
                 responseCode = "503",
                 description =
                     "The proxy search could not be started or did not finish in time. " +
-                        "It continues in the background, so a repeated request is answered faster.",
+                        "The search continues in the background, so a repeated request is answered faster.",
             ),
         ],
     )

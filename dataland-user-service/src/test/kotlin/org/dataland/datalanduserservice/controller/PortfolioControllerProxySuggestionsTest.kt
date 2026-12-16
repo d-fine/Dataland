@@ -4,7 +4,6 @@ import org.dataland.datalandbackendutils.exceptions.ServiceUnavailableApiExcepti
 import org.dataland.datalanduserservice.exceptions.PortfolioNotFoundApiException
 import org.dataland.datalanduserservice.model.PortfolioProxySuggestion
 import org.dataland.datalanduserservice.model.ProxySuggestionsResponse
-import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.dataland.datalanduserservice.service.ProxySuggestionService
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -52,8 +51,6 @@ class PortfolioControllerProxySuggestionsTest : AbstractPortfolioControllerTest(
                             proxiedCompanyId = dummyCompanyId,
                             proxyCompanyId = "proxyCompanyId",
                             parentName = "Parent AG",
-                            previousProxyCompanyId = "oldProxyId",
-                            previousDecision = ProxyCompanyReplacementDecision.REJECTED,
                         ),
                     ),
                 failedCompanyIds = listOf("failedCompanyId"),
@@ -67,8 +64,6 @@ class PortfolioControllerProxySuggestionsTest : AbstractPortfolioControllerTest(
             .andExpect(MockMvcResultMatchers.jsonPath("$.suggestions[0].proxiedCompanyId").value(dummyCompanyId))
             .andExpect(MockMvcResultMatchers.jsonPath("$.suggestions[0].proxyCompanyId").value("proxyCompanyId"))
             .andExpect(MockMvcResultMatchers.jsonPath("$.suggestions[0].parentName").value("Parent AG"))
-            .andExpect(MockMvcResultMatchers.jsonPath("$.suggestions[0].previousProxyCompanyId").value("oldProxyId"))
-            .andExpect(MockMvcResultMatchers.jsonPath("$.suggestions[0].previousDecision").value("REJECTED"))
             .andExpect(MockMvcResultMatchers.jsonPath("$.failedCompanyIds[0]").value("failedCompanyId"))
         verify(proxySuggestionService).getProxySuggestions(eq(portfolioId), any())
     }

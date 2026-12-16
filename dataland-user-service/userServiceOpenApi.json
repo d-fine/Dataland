@@ -306,7 +306,7 @@
           "portfolio-controller"
         ],
         "summary": "Get proxy suggestions for all companies in a portfolio.",
-        "description": "Searches a proxy company for all companies in the portfolio with the given portfolioId and returns the suggestions on which the portfolio owner has not decided yet. Suggestions for a pair of proxied and proxy company that is already stored in the portfolio are left out, a different proxy company for a company with a stored decision is suggested again. The request waits for the result of the search (up to 20 minutes). Recent results are reused, so only companies without a recent result are searched.",
+        "description": "Searches proxy companies for all companies in the portfolio and returns the suggestions not yet decided on.",
         "operationId": "postProxySuggestions",
         "parameters": [
           {
@@ -352,7 +352,7 @@
             }
           },
           "503": {
-            "description": "The proxy search could not be started or did not finish in time. It continues in the background, so a repeated request is answered faster.",
+            "description": "The proxy search could not be started or did not finish in time. The search continues in the background, so a repeated request is answered faster.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1839,28 +1839,13 @@
           "proxyCompanyId": {
             "type": "string",
             "description": "The ID of the company that proxies the proxied company.",
-            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+            "example": "f1fda7ba-4bd6-4f4c-9d6c-6d3b3a4e0c2a"
           },
           "parentName": {
             "type": "string",
             "description": "The name of the ultimate parent as identified by the search, if known.",
-            "nullable": true
-          },
-          "previousProxyCompanyId": {
-            "type": "string",
-            "description": "The ID of the proxy company already stored in the portfolio for the same proxied company, if any. An active (not rejected) replacement takes precedence over a rejected one. Its decision is given separately.",
             "nullable": true,
-            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
-          },
-          "previousDecision": {
-            "type": "string",
-            "description": "ACCEPTED_REPLACE: replace proxied by proxy company, ACCEPTED_ADD: add proxy company, REJECTED: portfolio unchanged. If absent, the replacement is treated as active.",
-            "nullable": true,
-            "enum": [
-              "ACCEPTED_REPLACE",
-              "ACCEPTED_ADD",
-              "REJECTED"
-            ]
+            "example": "Example Holding AG"
           }
         }
       },
@@ -1885,7 +1870,7 @@
           },
           "suggestions": {
             "type": "array",
-            "description": "The suggested proxy companies the portfolio owner has not decided on yet. Suggestions for a pair of proxied and proxy company that is already stored in the portfolio (with any decision) are not contained.",
+            "description": "The suggested proxy companies the portfolio owner has not decided on yet.",
             "items": {
               "$ref": "#/components/schemas/PortfolioProxySuggestion"
             }
