@@ -156,6 +156,10 @@ function setupCompanyWithData(
 function createPortfolio(company1: StoredCompany, company2: StoredCompany, name: string): void {
   cy.ensureLoggedInAsAdmin();
   cy.visitAndCheckAppMount('/portfolios');
+  cy.intercept('POST', '**/portfolios/*/proxy-suggestions', (req) => {
+    const portfolioId = req.url.split('/portfolios/')[1]?.split('/')[0];
+    req.reply({ statusCode: 200, body: { portfolioId, suggestions: [] } });
+  }).as('postProxySuggestions');
   cy.get('[data-test="add-portfolio"]').click();
   cy.get('[data-test="portfolio-name-input"]:visible').invoke('val', name).trigger('input');
   cy.get('[data-test="company-identifiers-input"]')
@@ -164,6 +168,9 @@ function createPortfolio(company1: StoredCompany, company2: StoredCompany, name:
   cy.get('[data-test="portfolio-dialog-add-companies"]').click();
   cy.waitUntil(() => cy.get('[data-test="company-identifiers-input"]:visible').should('be.empty'));
   cy.get('[data-test="portfolio-dialog-save-button"]').should('not.be.disabled').click();
+  cy.wait('@postProxySuggestions');
+  cy.get('[data-test="proxy-suggestions-close"]').click();
+  cy.get('[data-test="proxy-suggestions-dialog"]').should('not.exist');
 }
 
 /**

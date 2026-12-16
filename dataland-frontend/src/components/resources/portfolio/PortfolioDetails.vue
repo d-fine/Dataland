@@ -28,6 +28,13 @@
         />
       </div>
 
+      <Button
+        @click="openProxySuggestions(reload)"
+        data-test="proxy-suggestions"
+        label="PROXY SUGGESTIONS"
+        icon="pi pi-arrow-right-arrow-left"
+      />
+
       <Tag v-bind="monitoredTagAttributes" data-test="is-monitored-tag" />
       <Tag
         v-if="Array.from(enrichedPortfolio?.sharedUserIds ?? []).length > 0"
@@ -65,6 +72,7 @@ import PortfolioDetailsBase from '@/components/resources/portfolio/PortfolioDeta
 import PortfolioDialog from '@/components/resources/portfolio/PortfolioDialog.vue';
 import PortfolioMonitoring from '@/components/resources/portfolio/PortfolioMonitoring.vue';
 import SharePortfolioDialog from '@/components/resources/portfolio/SharePortfolioDialog.vue';
+import { openProxySuggestionsDialog } from '@/components/resources/portfolio/proxy/openProxySuggestionsDialog.ts';
 import SuccessDialog from '@/components/general/SuccessDialog.vue';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
@@ -169,6 +177,15 @@ function openMonitoringModal(enrichedPortfolio: EnrichedPortfolio | undefined, r
       }
     },
   });
+}
+
+/**
+ * Opens the proxy suggestions dialog for the current portfolio.
+ * Once the dialog is closed, it reloads the portfolio data.
+ * @param reload - Function to reload the portfolio data
+ */
+function openProxySuggestions(reload: () => void): void {
+  openProxySuggestionsDialog(dialog, props.portfolioId, reload);
 }
 
 /**

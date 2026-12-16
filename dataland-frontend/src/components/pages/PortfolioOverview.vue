@@ -19,6 +19,7 @@
 import TheContent from '@/components/generics/TheContent.vue';
 import PortfolioDetails from '@/components/resources/portfolio/PortfolioDetails.vue';
 import PortfolioDialog from '@/components/resources/portfolio/PortfolioDialog.vue';
+import { openProxySuggestionsDialog } from '@/components/resources/portfolio/proxy/openProxySuggestionsDialog.ts';
 import PortfolioOverviewTabs from '@/components/resources/portfolio/PortfolioOverviewTabs.vue';
 import { ApiClientProvider } from '@/services/ApiClients.ts';
 import { assertDefined } from '@/utils/TypeScriptUtils.ts';
@@ -44,6 +45,7 @@ const { currentPortfolioId, portfolioNames, getPortfolios, setCurrentPortfolioId
 /**
  * Opens the PortfolioDialog, reloads all portfolios and
  * sets the newly created one as the active tab by updating currentPortfolioId.
+ * Afterwards the proxy suggestion flow is started for the new portfolio.
  */
 function addNewPortfolio(): void {
   dialog.open(PortfolioDialog, {
@@ -58,6 +60,7 @@ function addNewPortfolio(): void {
           setCurrentPortfolioId(
             portfolioNames.value.find((p) => p.portfolioId === basePortfolioName.portfolioId)?.portfolioId
           );
+          openProxySuggestionsDialog(dialog, basePortfolioName.portfolioId);
         });
       }
     },

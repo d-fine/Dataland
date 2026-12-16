@@ -57,8 +57,19 @@ function addPortfolio(name: string, companyId: string): void {
     });
   });
   cy.wait(['@getEnrichedPortfolio', '@getPortfolioNames']);
-  cy.get('.p-dialog').should('not.exist');
+  closeProxySuggestionsDialogOpenedAfterCreation();
   cy.get(`[data-test="${name}"]`).should('exist');
+}
+
+/**
+ * Waits for the proxy suggestion flow that starts automatically after a portfolio has been created and closes it.
+ * The LLM-based search is mocked (see the intercept in beforeEach), so the dialog directly shows the "all done" page.
+ */
+function closeProxySuggestionsDialogOpenedAfterCreation(): void {
+  cy.wait('@postProxySuggestions');
+  cy.get('[data-test="proxy-suggestions-all-done"]').should('be.visible');
+  cy.get('[data-test="proxy-suggestions-close"]').click();
+  cy.get('.p-dialog').should('not.exist');
 }
 
 /**
@@ -159,6 +170,10 @@ describeIf(
       cy.intercept('GET', '**/users/portfolios/**/enriched-portfolio').as('getEnrichedPortfolio');
       cy.intercept('POST', '**/api/companies/validation').as('companyValidation');
       cy.intercept('PUT', '**/portfolios/**').as('replacePortfolio');
+      cy.intercept('POST', '**/portfolios/*/proxy-suggestions', (req) => {
+        const portfolioId = req.url.split('/portfolios/')[1]?.split('/')[0];
+        req.reply({ statusCode: 200, body: { portfolioId, suggestions: [] } });
+      }).as('postProxySuggestions');
       cy.window().then((win) => {
         cy.stub(win, 'confirm').returns(true);
       });

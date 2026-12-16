@@ -268,6 +268,30 @@ describe('Check the portfolio details view', function (): void {
     });
   }
 
+  it('Check that the Proxy Suggestions button opens the proxy suggestions dialog', function (): void {
+    const portfolioResponse = portfolioFixtureWithoutMonitoring;
+    cy.intercept(`**/inherited-roles/${userId}`, {});
+    cy.intercept('**/users/portfolios/*/enriched-portfolio', portfolioResponse).as('enrichedPortfolio');
+    cy.intercept('POST', `**/portfolios/${portfolioResponse.portfolioId}/proxy-suggestions`, {
+      statusCode: 200,
+      body: { portfolioId: portfolioResponse.portfolioId, suggestions: [] },
+    }).as('postProxySuggestions');
+
+    cy.mountWithDialog(
+      // @ts-ignore
+      PortfolioDetails,
+      { keycloak: minimalKeycloakMock({ userId: userId, roles: ['ROLE_USER'] }) },
+      { portfolioId: portfolioResponse.portfolioId }
+    );
+    cy.wait('@enrichedPortfolio');
+
+    cy.get('[data-test="proxy-suggestions"]').should('contain.text', 'PROXY SUGGESTIONS').click();
+    cy.wait('@postProxySuggestions');
+    cy.get('[data-test="proxy-suggestions-all-done"]').should('be.visible');
+    cy.get('[data-test="proxy-suggestions-close"]').click();
+    cy.get('[data-test="proxy-suggestions-dialog"]').should('not.exist');
+  });
+
   it('Check pagination for small portfolios', function (): void {
     interceptApiCallsAndMountAndWaitForDownload(nonMemberConfigurationParameters).then(() => {
       cy.get('.p-datatable-paginator-bottom').should('not.exist');
