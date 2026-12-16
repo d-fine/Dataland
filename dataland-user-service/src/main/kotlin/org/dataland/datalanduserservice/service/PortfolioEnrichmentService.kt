@@ -8,6 +8,7 @@ import org.dataland.datalandbackend.openApiClient.model.DataDimensionSearchReque
 import org.dataland.datalanduserservice.model.BasePortfolio
 import org.dataland.datalanduserservice.model.EnrichedPortfolio
 import org.dataland.datalanduserservice.model.EnrichedPortfolioEntry
+import org.dataland.datalanduserservice.model.enums.ProxyCompanyReplacementDecision
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -154,6 +155,9 @@ class PortfolioEnrichmentService
                 notificationFrequency = portfolio.notificationFrequency,
                 timeWindowThreshold = portfolio.timeWindowThreshold,
                 sharedUserIds = portfolio.sharedUserIds,
-                proxyCompanyReplacements = portfolio.proxyCompanyReplacements,
+                proxyCompanyReplacements =
+                    portfolio.proxyCompanyReplacements
+                        ?.filter { it.decision != ProxyCompanyReplacementDecision.REJECTED }
+                        ?.takeIf { it.isNotEmpty() },
             )
     }
