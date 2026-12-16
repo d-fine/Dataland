@@ -12,6 +12,8 @@ import java.time.Instant
  * @param parentName the name of the ultimate parent as identified by the search, if known
  *  (in particular for [StoredProxySearchOutcome.PARENT_NOT_ON_DATALAND])
  * @param createdAt the point in time at which the search finished; used to decide whether the result is still recent
+ * @param reasoning the explanation of the outcome if there is no suggestion. For [StoredProxySearchOutcome.FOUND] the
+ *  reasoning is part of the [suggestion] and this field is null
  */
 data class StoredProxySearchResult(
     val companyId: String,
@@ -19,6 +21,7 @@ data class StoredProxySearchResult(
     val suggestion: ProxySuggestion? = null,
     val parentName: String? = null,
     val createdAt: Instant,
+    val reasoning: String? = null,
 ) {
     init {
         require((outcome == StoredProxySearchOutcome.FOUND) == (suggestion != null)) {

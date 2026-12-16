@@ -124,6 +124,7 @@ class ProxySearchBatchProcessorTest {
         val stored = store.findByCompanyIds(listOf(reusedId, outdatedId, missingId))
         assertEquals(reused, stored[reusedId])
         assertEquals(StoredProxySearchOutcome.SELF, stored.getValue(outdatedId).outcome)
+        assertEquals("self", stored.getValue(outdatedId).reasoning)
         assertEquals(suggestion(missingId), stored.getValue(missingId).suggestion)
         assertEquals("Parent AG", stored.getValue(missingId).parentName)
     }

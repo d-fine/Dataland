@@ -155,6 +155,7 @@ class ProxySearchBatchProcessor(
         suggestion = (outcome as? ProxySearchOutcome.Found)?.suggestion,
         parentName = outcome.parentName,
         createdAt = Instant.now(),
+        reasoning = outcome.explanation,
     )
 
     private fun toItemResult(storedResult: StoredProxySearchResult): ProxySearchBatchItemResult =

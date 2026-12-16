@@ -15,7 +15,8 @@ import java.time.Instant
 
 /**
  * The database representation of a [StoredProxySearchResult]. There is one row per company.
- * The suggestion fields are null unless the outcome is [StoredProxySearchOutcome.FOUND].
+ * The proxy company, confidence and sources are null unless the outcome is [StoredProxySearchOutcome.FOUND].
+ * The reasoning is stored for every outcome.
  */
 @Entity
 @Table(name = "proxy_search_result")
@@ -56,6 +57,7 @@ data class ProxySearchResultEntity(
                 },
             parentName = parentName,
             createdAt = createdAt,
+            reasoning = reasoning.takeIf { proxyCompanyId == null },
         )
 
     companion object {
@@ -69,7 +71,7 @@ data class ProxySearchResultEntity(
                 outcome = result.outcome,
                 proxyCompanyId = result.suggestion?.proxyCompanyId,
                 confidence = result.suggestion?.confidence,
-                reasoning = result.suggestion?.reasoning,
+                reasoning = result.suggestion?.reasoning ?: result.reasoning,
                 sourcesJson = result.suggestion?.let { defaultObjectMapper.writeValueAsString(it.sources) },
                 parentName = result.parentName,
                 createdAt = result.createdAt,
