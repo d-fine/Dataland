@@ -23,8 +23,6 @@ object EnrichmentResponseParser {
     private const val SOURCE_URLS_FIELD = "sourceUrls"
     private val httpUrl = Regex("""^https?://\S+$""", RegexOption.IGNORE_CASE)
     private val missingMarkers = setOf("unknown", "not found")
-    private const val LEAP_DAY = "29-Feb"
-    private const val LEAP_DAY_REPLACEMENT = "28-Feb"
     private val allowedSectors =
         listOf(
             "Energy", "Materials", "Industrials", "Consumer Discretionary", "Consumer Staples", "Health Care",
@@ -45,7 +43,7 @@ object EnrichmentResponseParser {
         val sourceUrls = readSourceUrls(root)
         val fiscalYearEnd =
             readTextField(root, FISCAL_YEAR_END_FIELD)
-                ?.let { if (it.equals(LEAP_DAY, ignoreCase = true)) LEAP_DAY_REPLACEMENT else it }
+                ?.let { FiscalYearEndUtils.normalize(it) }
                 ?.takeIf { FiscalYearEndUtils.isValid(it) }
         val sector = readTextField(root, SECTOR_FIELD)?.let { allowedSectors[it.lowercase()] }
         return when {
