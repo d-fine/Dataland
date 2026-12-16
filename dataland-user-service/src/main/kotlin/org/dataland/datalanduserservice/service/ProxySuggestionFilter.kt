@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service
  *   rejected or active without a recorded decision).
  * - If a different proxy company is stored for the same proxied company (e.g. the owner rejected or accepted another
  *   one before), the new proxy company is suggested, so that the owner can decide again.
- * - Companies without a proxy (SELF, NO_PROXY) have no suggestion. Failed companies are reported separately.
+ * - Companies without a proxy (SELF, NO_PROXY) and companies for which the search failed (FAILED) have no suggestion.
  */
 @Service
 class ProxySuggestionFilter(
@@ -25,7 +25,7 @@ class ProxySuggestionFilter(
     /**
      * Creates the response for the given result of a proxy search batch.
      * @param result the combined result of the batch
-     * @return the not yet decided suggestions and the companies for which the search failed
+     * @return the suggestions the portfolio owner has not decided on yet
      */
     fun filter(result: ProxySearchBatchCompletedPayload): ProxySuggestionsResponse {
         val proxyResults = result.results.filter { it.status == ProxySearchBatchItemStatus.PROXY && it.proxyCompanyId != null }
