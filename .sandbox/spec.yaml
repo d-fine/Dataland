@@ -50,8 +50,6 @@ permissions:
       - "download-cdn.jetbrains.com:443"
       - "download.jetbrains.com:443"
       - "resources.jetbrains.com:443"
-      - "cache-redirector.jetbrains.com:443"
-      - "packages.jetbrains.team:443"
 
 agentInstructions:
   filename: AGENTS.md
