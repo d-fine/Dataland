@@ -1840,20 +1840,12 @@
             "type": "string",
             "description": "The ID of the company that proxies the proxied company.",
             "example": "f1fda7ba-4bd6-4f4c-9d6c-6d3b3a4e0c2a"
-          },
-          "parentName": {
-            "type": "string",
-            "description": "The name of the ultimate parent as identified by the search, if known.",
-            "nullable": true,
-            "example": "Example Holding AG"
           }
         }
       },
       "ProxySuggestionsResponse": {
         "required": [
-          "failedCompanyIds",
           "portfolioId",
-          "requestedCompanyCount",
           "suggestions"
         ],
         "type": "object",
@@ -1863,24 +1855,11 @@
             "description": "The unique identifier to identify the portfolio.",
             "example": "1e63a842-1e65-43ed-b78a-5e7cec155c28"
           },
-          "requestedCompanyCount": {
-            "type": "integer",
-            "description": "The number of companies for which a proxy was searched.",
-            "format": "int32"
-          },
           "suggestions": {
             "type": "array",
             "description": "The suggested proxy companies the portfolio owner has not decided on yet.",
             "items": {
               "$ref": "#/components/schemas/PortfolioProxySuggestion"
-            }
-          },
-          "failedCompanyIds": {
-            "type": "array",
-            "description": "The IDs of the companies for which no result could be determined, e.g. because the search failed or timed out.",
-            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48",
-            "items": {
-              "type": "string"
             }
           }
         }

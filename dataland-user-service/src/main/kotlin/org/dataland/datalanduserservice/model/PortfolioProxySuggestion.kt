@@ -23,10 +23,4 @@ data class PortfolioProxySuggestion(
         example = ProxyFinderOpenApiDescriptionsAndExamples.PROXY_SUGGESTION_PROXY_COMPANY_ID_EXAMPLE,
     )
     val proxyCompanyId: String,
-    @field:JsonProperty(required = false)
-    @field:Schema(
-        description = UserServiceOpenApiDescriptionsAndExamples.PROXY_SUGGESTION_PARENT_NAME_DESCRIPTION,
-        example = UserServiceOpenApiDescriptionsAndExamples.PROXY_SUGGESTION_PARENT_NAME_EXAMPLE,
-    )
-    val parentName: String? = null,
 )

@@ -44,27 +44,21 @@ class PortfolioControllerProxySuggestionsTest : AbstractPortfolioControllerTest(
         whenever(proxySuggestionService.getProxySuggestions(eq(portfolioId), any())).thenReturn(
             ProxySuggestionsResponse(
                 portfolioId = portfolioId,
-                requestedCompanyCount = 3,
                 suggestions =
                     listOf(
                         PortfolioProxySuggestion(
                             proxiedCompanyId = dummyCompanyId,
                             proxyCompanyId = "proxyCompanyId",
-                            parentName = "Parent AG",
                         ),
                     ),
-                failedCompanyIds = listOf("failedCompanyId"),
             ),
         )
 
         performPostProxySuggestions()
             .andExpect(MockMvcResultMatchers.status().isOk)
             .andExpect(MockMvcResultMatchers.jsonPath("$.portfolioId").value(portfolioId))
-            .andExpect(MockMvcResultMatchers.jsonPath("$.requestedCompanyCount").value(3))
             .andExpect(MockMvcResultMatchers.jsonPath("$.suggestions[0].proxiedCompanyId").value(dummyCompanyId))
             .andExpect(MockMvcResultMatchers.jsonPath("$.suggestions[0].proxyCompanyId").value("proxyCompanyId"))
-            .andExpect(MockMvcResultMatchers.jsonPath("$.suggestions[0].parentName").value("Parent AG"))
-            .andExpect(MockMvcResultMatchers.jsonPath("$.failedCompanyIds[0]").value("failedCompanyId"))
         verify(proxySuggestionService).getProxySuggestions(eq(portfolioId), any())
     }
 
@@ -72,7 +66,7 @@ class PortfolioControllerProxySuggestionsTest : AbstractPortfolioControllerTest(
     fun `admins can request proxy suggestions for any portfolio`() {
         setMockSecurityContext(dummyAdminAuthentication)
         whenever(proxySuggestionService.getProxySuggestions(eq(portfolioId), any()))
-            .thenReturn(ProxySuggestionsResponse(portfolioId, 0, emptyList(), emptyList()))
+            .thenReturn(ProxySuggestionsResponse(portfolioId, emptyList()))
 
         performPostProxySuggestions()
             .andExpect(MockMvcResultMatchers.status().isOk)

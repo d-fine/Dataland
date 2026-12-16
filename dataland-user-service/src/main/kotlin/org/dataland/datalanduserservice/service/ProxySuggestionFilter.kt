@@ -34,13 +34,11 @@ class ProxySuggestionFilter(
             proxyResults.mapNotNull { item ->
                 val proxyCompanyId = checkNotNull(item.proxyCompanyId)
                 val isAlreadyStored = storedByProxiedCompany[item.companyId].orEmpty().any { it.proxyCompanyId == proxyCompanyId }
-                PortfolioProxySuggestion(item.companyId, proxyCompanyId, item.parentName).takeUnless { isAlreadyStored }
+                PortfolioProxySuggestion(item.companyId, proxyCompanyId).takeUnless { isAlreadyStored }
             }
         return ProxySuggestionsResponse(
             portfolioId = result.portfolioId,
-            requestedCompanyCount = result.results.size,
             suggestions = suggestions,
-            failedCompanyIds = result.results.filter { it.status == ProxySearchBatchItemStatus.FAILED }.map { it.companyId },
         )
     }
 

@@ -34,7 +34,7 @@ class ProxySuggestionService(
     ): ProxySuggestionsResponse {
         val companyIds = portfolioService.getPortfolio(portfolioId, correlationId).identifiers.toList()
         if (companyIds.isEmpty()) {
-            return ProxySuggestionsResponse(portfolioId, 0, emptyList(), emptyList())
+            return ProxySuggestionsResponse(portfolioId, emptyList())
         }
         val registration = proxySearchBatchRegistry.register(portfolioId)
         val batch = registration.batch

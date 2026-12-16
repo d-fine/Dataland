@@ -29,34 +29,29 @@ class ProxySuggestionFilterTest {
     private fun proxy(
         companyId: String,
         proxyCompanyId: String,
-        parentName: String? = null,
-    ) = ProxySearchBatchItemResult(
-        companyId, ProxySearchBatchItemStatus.PROXY, proxyCompanyId = proxyCompanyId, parentName = parentName,
-    )
+    ) = ProxySearchBatchItemResult(companyId, ProxySearchBatchItemStatus.PROXY, proxyCompanyId = proxyCompanyId)
 
     private fun suggestion(
         companyId: String,
         proxyCompanyId: String,
-        parentName: String? = null,
-    ) = PortfolioProxySuggestion(companyId, proxyCompanyId, parentName)
+    ) = PortfolioProxySuggestion(companyId, proxyCompanyId)
 
     private fun mockStored(vararg rows: ProxyCompanyReplacementEmbeddable) {
         whenever(portfolioRepository.findProxyCompanyReplacements(any(), any())).thenReturn(rows.toList())
     }
 
     @Test
-    fun `a result without stored decisions is suggested with the parent name`() {
+    fun `a result without stored decisions is suggested`() {
         mockStored()
 
-        val response = filter.filter(payload(proxy("a", "x", "Parent AG")))
+        val response = filter.filter(payload(proxy("a", "x")))
 
         assertEquals(portfolioId.toString(), response.portfolioId)
-        assertEquals(listOf(suggestion("a", "x", parentName = "Parent AG")), response.suggestions)
-        assertTrue(response.failedCompanyIds.isEmpty())
+        assertEquals(listOf(suggestion("a", "x")), response.suggestions)
     }
 
     @Test
-    fun `companies without a proxy are not suggested and failed companies are reported`() {
+    fun `companies without a proxy are not suggested`() {
         mockStored()
 
         val response =
@@ -70,8 +65,6 @@ class ProxySuggestionFilterTest {
             )
 
         assertEquals(listOf(suggestion("a", "x")), response.suggestions)
-        assertEquals(listOf("d"), response.failedCompanyIds)
-        assertEquals(4, response.requestedCompanyCount)
     }
 
     @Test
@@ -85,7 +78,6 @@ class ProxySuggestionFilterTest {
             )
 
         assertTrue(response.suggestions.isEmpty())
-        assertEquals(2, response.requestedCompanyCount)
         verify(portfolioRepository, never()).findProxyCompanyReplacements(any(), any())
     }
 
@@ -93,8 +85,7 @@ class ProxySuggestionFilterTest {
     fun `an empty batch yields an empty response`() {
         val response = filter.filter(payload())
 
-        assertTrue(response.suggestions.isEmpty() && response.failedCompanyIds.isEmpty())
-        assertEquals(0, response.requestedCompanyCount)
+        assertTrue(response.suggestions.isEmpty())
         verify(portfolioRepository, never()).findProxyCompanyReplacements(any(), any())
     }
 

@@ -48,7 +48,7 @@ class ProxySuggestionServiceTest {
             batchId, portfolioId, listOf(ProxySearchBatchItemResult("a", ProxySearchBatchItemStatus.SELF)),
         )
 
-    private val response = ProxySuggestionsResponse(portfolioId, 2, emptyList(), emptyList())
+    private val response = ProxySuggestionsResponse(portfolioId, emptyList())
 
     @Test
     fun `the request is published for all companies and the filtered result is returned`() {
@@ -74,7 +74,7 @@ class ProxySuggestionServiceTest {
 
         val actual = service.getProxySuggestions(portfolioId, "corr")
 
-        assertEquals(ProxySuggestionsResponse(portfolioId, 0, emptyList(), emptyList()), actual)
+        assertEquals(ProxySuggestionsResponse(portfolioId, emptyList()), actual)
         verify(publisher, never()).publishProxySearchBatchRequest(any(), any(), any(), any())
     }
 

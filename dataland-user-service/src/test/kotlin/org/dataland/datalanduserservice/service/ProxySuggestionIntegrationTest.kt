@@ -119,7 +119,7 @@ class ProxySuggestionIntegrationTest
             companyId: String,
             proxyCompanyId: String,
         ) = ProxySearchBatchItemResult(
-            companyId, ProxySearchBatchItemStatus.PROXY, proxyCompanyId = proxyCompanyId, parentName = "Parent",
+            companyId, ProxySearchBatchItemStatus.PROXY, proxyCompanyId = proxyCompanyId,
         )
 
         /** Lets the mocked message broker answer the published request like the company service would. */
@@ -149,12 +149,10 @@ class ProxySuggestionIntegrationTest
             val response = proxySuggestionService.getProxySuggestions(portfolio.portfolioId, correlationId)
 
             assertEquals(portfolio.portfolioId, response.portfolioId)
-            assertEquals(6, response.requestedCompanyCount)
-            assertEquals(listOf(failingCompany), response.failedCompanyIds)
             assertEquals(
                 listOf(
-                    PortfolioProxySuggestion(acceptedCompany, "proxy-new", "Parent"),
-                    PortfolioProxySuggestion(undecidedCompany, "proxy-undecided", "Parent"),
+                    PortfolioProxySuggestion(acceptedCompany, "proxy-new"),
+                    PortfolioProxySuggestion(undecidedCompany, "proxy-undecided"),
                 ),
                 response.suggestions,
             )
