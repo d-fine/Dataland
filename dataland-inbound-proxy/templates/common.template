@@ -79,6 +79,13 @@ location /users/ {
   proxy_pass http://user-service:8080/users/;
   include utils/proxy.conf;
   include utils/errorsAsJson.conf;
+
+  # The proxy search for all companies of a portfolio can take several minutes.
+  # Must be longer than dataland.user-service.proxy-suggestions.timeout (11m) in the user service.
+  location ~ ^/users/portfolios/[^/]+/proxy-suggestions$ {
+    proxy_pass http://user-service:8080;
+    proxy_read_timeout 720s;
+  }
 }
 
 location /email/ {
