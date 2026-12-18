@@ -119,7 +119,9 @@ class CompanyAlterationManager
                     headquarters = companyInformation.headquarters,
                     headquartersPostalCode = companyInformation.headquartersPostalCode,
                     fiscalYearEnd = companyInformation.fiscalYearEnd?.let { FiscalYearEndUtils.normalize(it) },
-                    reportingPeriodShift = companyInformation.reportingPeriodShift,
+                    reportingPeriodShift =
+                        companyInformation.reportingPeriodShift
+                            ?: companyInformation.fiscalYearEnd?.let { FiscalYearEndUtils.deriveReportingPeriodShift(it) },
                     sector = companyInformation.sector,
                     sectorCodeWz = companyInformation.sectorCodeWz,
                     identifiers = mutableListOf(),

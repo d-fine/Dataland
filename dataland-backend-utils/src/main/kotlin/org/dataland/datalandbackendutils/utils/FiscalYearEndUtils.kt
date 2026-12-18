@@ -9,6 +9,7 @@ import java.time.Month
  */
 object FiscalYearEndUtils {
     private const val MONTH_TOKEN_LENGTH = 3
+    private const val YEAR_END = "31-Dec"
     private const val LEAP_DAY = "29-Feb"
     private const val LEAP_DAY_REPLACEMENT = "28-Feb"
     private val regex = Regex("""^(0[1-9]|[12]\d|3[01])-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$""")
@@ -27,6 +28,13 @@ object FiscalYearEndUtils {
      * @return the normalized value
      */
     fun normalize(value: String): String = if (value.equals(LEAP_DAY, ignoreCase = true)) LEAP_DAY_REPLACEMENT else value
+
+    /**
+     * Derives the reporting period shift from a fiscal year end: 31-Dec results in 0, everything else in -1.
+     * @param fiscalYearEnd the fiscal year end in the format dd-MMM
+     * @return the reporting period shift
+     */
+    fun deriveReportingPeriodShift(fiscalYearEnd: String): Int = if (fiscalYearEnd.equals(YEAR_END, ignoreCase = true)) 0 else -1
 
     /**
      * Checks whether the value is a valid fiscal year end. 29-Feb is considered valid since it is normalized to 28-Feb.
