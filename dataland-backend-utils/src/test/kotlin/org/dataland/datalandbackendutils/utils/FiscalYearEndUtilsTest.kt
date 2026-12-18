@@ -28,4 +28,13 @@ class FiscalYearEndUtilsTest {
     ) {
         assertEquals(expected, FiscalYearEndUtils.normalize(input))
     }
+
+    @ParameterizedTest
+    @CsvSource("31-Dec,0", "31-DEC,0", "30-Jun,-1", "31-Mar,-1", "28-Feb,-1")
+    fun `reporting period shift is 0 for 31-Dec and -1 otherwise`(
+        fiscalYearEnd: String,
+        expected: Int,
+    ) {
+        assertEquals(expected, FiscalYearEndUtils.deriveReportingPeriodShift(fiscalYearEnd))
+    }
 }
