@@ -17,7 +17,7 @@ import kotlin.reflect.KClass
 )
 @Constraint(validatedBy = [FiscalYearEndValidator::class])
 annotation class ValidFiscalYearEnd(
-    val message: String = "must be in format dd-MMM (e.g. \"31-Mar\") and represent a valid calendar date; 29-Feb is not allowed",
+    val message: String = "must be in format dd-MMM (e.g. \"31-Mar\") and represent a valid calendar date; 29-Feb is stored as 28-Feb",
     val groups: Array<KClass<*>> = [],
     val payload: Array<KClass<out Payload>> = [],
 )
@@ -27,7 +27,7 @@ annotation class ValidFiscalYearEnd(
  *     Valid:
  *     - 01–31 for Jan, Mar, May, Jul, Aug, Oct, Dec
  *     - 01–30 for Apr, Jun, Sep, Nov
- *     - 01–28 for Feb (29-Feb explicitly disallowed)
+ *     - 01–29 for Feb (29-Feb is normalized to 28-Feb when stored)
  * Ensures the date is valid according to month-specific day limits.
  */
 class FiscalYearEndValidator : ConstraintValidator<ValidFiscalYearEnd, String?> {
