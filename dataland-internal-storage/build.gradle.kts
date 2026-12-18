@@ -44,7 +44,7 @@ dependencies {
     implementation(Spring.boot.data.jpa)
     implementation(Spring.boot.validation)
     implementation(libs.kotlin.reflect)
-    implementation(Spring.boot.amqp)
+    implementation(libs.spring.boot.starter.rabbitmq)
     implementation(project(":dataland-backend-utils"))
     implementation(project(":dataland-message-queue-utils"))
     implementation(Square.okHttp3)

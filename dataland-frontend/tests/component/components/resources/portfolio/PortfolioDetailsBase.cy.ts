@@ -77,8 +77,8 @@ describe('Component test for the portfolio details base component (non-sourceabi
       mountWith({
         ...portfolioFixture,
         proxyCompanyReplacements: [
-          { proxyCompanyId: apricotId, proxiedCompanyId: bananaId, userId: 'u', timestamp: 1 },
-          { proxyCompanyId: apricotId, proxiedCompanyId: externalId, userId: 'u', timestamp: 1 },
+          { proxyCompanyId: apricotId, proxiedCompanyId: bananaId },
+          { proxyCompanyId: apricotId, proxiedCompanyId: externalId },
         ],
       } as EnrichedPortfolio);
       cy.wait('@getInfo');

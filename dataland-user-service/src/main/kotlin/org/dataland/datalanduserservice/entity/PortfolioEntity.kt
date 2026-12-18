@@ -77,10 +77,9 @@ data class PortfolioEntity(
             proxyCompanyReplacements
                 .map {
                     ProxyCompanyReplacement(
-                        userId = it.userId,
-                        timestamp = it.timestamp,
                         proxiedCompanyId = it.proxiedCompanyId,
                         proxyCompanyId = it.proxyCompanyId,
+                        decision = it.decision,
                     )
                 }.takeIf { it.isNotEmpty() },
         )

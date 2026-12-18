@@ -240,6 +240,90 @@
         ]
       }
     },
+    "/portfolios/{portfolioId}/proxy-suggestions/decisions": {
+      "post": {
+        "tags": [
+          "portfolio-controller"
+        ],
+        "summary": "Post decisions on suggested proxy companies.",
+        "operationId": "postProxySuggestionDecisions",
+        "parameters": [
+          {
+            "name": "portfolioId",
+            "in": "path",
+            "description": "The unique identifier to identify the portfolio.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1e63a842-1e65-43ed-b78a-5e7cec155c28"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ProxyCompanyReplacementDecisionUpload"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successfully posted the decisions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasePortfolio"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have the right to change this portfolio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BasePortfolio"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "default-oauth": []
+          },
+          {
+            "default-bearer-auth": []
+          }
+        ]
+      }
+    },
     "/subscribed-companies/incomplete-information/{companyId}": {
       "post": {
         "tags": [
@@ -1502,8 +1586,18 @@
           },
           "proxyCompanyId": {
             "type": "string",
-            "description": "The ID of the company that proxies the proxied company. Must be a company contained in the portfolio.",
+            "description": "The ID of the company that proxies the proxied company.",
             "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "decision": {
+            "type": "string",
+            "description": "ACCEPTED_REPLACE: replace proxied by proxy company, ACCEPTED_ADD: add proxy company, REJECTED: portfolio unchanged. If absent, the replacement is treated as active.",
+            "nullable": true,
+            "enum": [
+              "ACCEPTED_REPLACE",
+              "ACCEPTED_ADD",
+              "REJECTED"
+            ]
           }
         }
       },
@@ -1612,23 +1706,10 @@
       "ProxyCompanyReplacement": {
         "required": [
           "proxiedCompanyId",
-          "proxyCompanyId",
-          "timestamp",
-          "userId"
+          "proxyCompanyId"
         ],
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "string",
-            "description": "The user ID of the user who made this proxy replacement.",
-            "example": "1e63a842-1e65-43ed-b78a-5e7cec155c28"
-          },
-          "timestamp": {
-            "type": "integer",
-            "description": "The timestamp (epoch milliseconds) at which the proxy company replacement was made.",
-            "format": "int64",
-            "example": 1751291891271
-          },
           "proxiedCompanyId": {
             "type": "string",
             "description": "The ID of the company that is being replaced by the proxy company.",
@@ -1636,8 +1717,47 @@
           },
           "proxyCompanyId": {
             "type": "string",
-            "description": "The ID of the company that proxies the proxied company. Must be a company contained in the portfolio.",
+            "description": "The ID of the company that proxies the proxied company.",
             "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "decision": {
+            "type": "string",
+            "description": "ACCEPTED_REPLACE: replace proxied by proxy company, ACCEPTED_ADD: add proxy company, REJECTED: portfolio unchanged. If absent, the replacement is treated as active.",
+            "nullable": true,
+            "enum": [
+              "ACCEPTED_REPLACE",
+              "ACCEPTED_ADD",
+              "REJECTED"
+            ]
+          }
+        }
+      },
+      "ProxyCompanyReplacementDecisionUpload": {
+        "required": [
+          "decision",
+          "proxiedCompanyId",
+          "proxyCompanyId"
+        ],
+        "type": "object",
+        "properties": {
+          "proxiedCompanyId": {
+            "type": "string",
+            "description": "The ID of the company that is being replaced by the proxy company.",
+            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "proxyCompanyId": {
+            "type": "string",
+            "description": "The ID of the company that proxies the proxied company.",
+            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "decision": {
+            "type": "string",
+            "description": "ACCEPTED_REPLACE: replace proxied by proxy company, ACCEPTED_ADD: add proxy company, REJECTED: portfolio unchanged. If absent, the replacement is treated as active.",
+            "enum": [
+              "ACCEPTED_REPLACE",
+              "ACCEPTED_ADD",
+              "REJECTED"
+            ]
           }
         }
       },

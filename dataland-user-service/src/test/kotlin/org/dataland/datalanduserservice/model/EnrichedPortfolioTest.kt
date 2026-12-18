@@ -19,8 +19,6 @@ class EnrichedPortfolioTest {
             )
         val proxyCompanyReplacement =
             ProxyCompanyReplacement(
-                userId = "user-id",
-                timestamp = 1L,
                 proxiedCompanyId = "proxied-company-id",
                 proxyCompanyId = "proxy-company-id",
             )

@@ -42,7 +42,7 @@ dependencies {
     implementation(libs.spring.boot.jackson2)
     implementation(Spring.boot.actuator)
     implementation(Spring.boot.data.jpa)
-    implementation(Spring.boot.amqp)
+    implementation(libs.spring.boot.starter.rabbitmq)
     implementation(libs.mailjet.client)
     implementation(libs.jackson.kotlin)
     implementation(libs.freemarker)
