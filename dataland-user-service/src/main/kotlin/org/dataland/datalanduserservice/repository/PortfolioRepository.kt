@@ -1,10 +1,12 @@
 package org.dataland.datalanduserservice.repository
 
 import org.dataland.datalanduserservice.entity.PortfolioEntity
+import org.dataland.datalanduserservice.entity.ProxyCompanyReplacementEmbeddable
 import org.dataland.datalanduserservice.model.enums.NotificationFrequency
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import java.util.UUID
 
@@ -63,4 +65,16 @@ interface PortfolioRepository : JpaRepository<PortfolioEntity, String> {
      * Retrieve all portfolios where the given userId is in sharedUserIds
      */
     fun findAllBySharedUserIdsContaining(userId: String): List<PortfolioEntity>
+
+    /**
+     * Retrieve the proxy company replacements of a portfolio for the given proxied companies
+     */
+    @Query(
+        "SELECT r FROM PortfolioEntity p JOIN p.proxyCompanyReplacements r " +
+            "WHERE p.portfolioId = :portfolioId AND r.proxiedCompanyId IN :companyIds",
+    )
+    fun findProxyCompanyReplacements(
+        portfolioId: UUID,
+        companyIds: Collection<String>,
+    ): List<ProxyCompanyReplacementEmbeddable>
 }

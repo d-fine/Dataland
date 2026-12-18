@@ -5,8 +5,11 @@ import org.dataland.datalandbackendutils.exceptions.ServiceUnavailableApiExcepti
 import org.dataland.datalandcompanyservice.model.ProxySearchCompany
 import org.dataland.datalandcompanyservice.model.ProxySearchLlmResult
 import org.dataland.datalandcompanyservice.model.ProxySearchLlmSource
+import org.dataland.datalandcompanyservice.model.ProxySearchOutcome
 import org.dataland.datalandcompanyservice.model.ProxySearchStatus
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -84,6 +87,43 @@ class AzureOpenAiProxySuggestionProviderTest {
         listOf(RuntimeException("429 rate limit"), ProxySearchLlmException("no answer")).forEach {
             doThrow(it).whenever(llmClient).research(company)
             assertThrows<ServiceUnavailableApiException> { provider.suggestProxy(company) }
+        }
+    }
+
+    @Test
+    fun `a found result with a Dataland company is researched as found`() {
+        stubResult(ProxySearchLlmResult(status = ProxySearchStatus.FOUND, parentName = "Parent AG", parentCompanyId = proxyId))
+
+        val outcome = assertInstanceOf(ProxySearchOutcome.Found::class.java, provider.research(company))
+
+        assertEquals(proxyId, outcome.suggestion.proxyCompanyId)
+        assertEquals("Parent AG", outcome.parentName)
+    }
+
+    @Test
+    fun `a found result without a Dataland company is researched as parent not on Dataland`() {
+        stubResult(ProxySearchLlmResult(status = ProxySearchStatus.FOUND, parentName = "Parent AG"))
+
+        val outcome = assertInstanceOf(ProxySearchOutcome.ParentNotOnDataland::class.java, provider.research(company))
+
+        assertEquals("Parent AG", outcome.parentName)
+        assertTrue(outcome.explanation.contains("could not find it on Dataland"), outcome.explanation)
+    }
+
+    @Test
+    fun `self, ambiguous and unclear results are researched as the corresponding outcomes`() {
+        mapOf(
+            ProxySearchStatus.SELF to ProxySearchOutcome.Self::class.java,
+            ProxySearchStatus.AMBIGUOUS to ProxySearchOutcome.Ambiguous::class.java,
+            ProxySearchStatus.UNCLEAR to ProxySearchOutcome.Unclear::class.java,
+        ).forEach { (status, expectedType) ->
+            stubResult(ProxySearchLlmResult(status = status, parentName = " "))
+
+            val outcome = provider.research(company)
+
+            assertInstanceOf(expectedType, outcome)
+            assertNull(outcome.parentName)
+            assertTrue(outcome.explanation.isNotBlank())
         }
     }
 }

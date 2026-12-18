@@ -24,4 +24,6 @@ object RoutingKeyNames {
     const val COMPANY_INFORMATION_INCOMPLETE = "company.informationIncomplete"
     const val REQUEST_PATCH = "request.patch"
     const val REQUEST_WITHDRAWN = "request.withdrawn"
+    const val PROXY_SEARCH_BATCH_REQUESTED = "proxySearch.batchRequested"
+    const val PROXY_SEARCH_BATCH_COMPLETED = "proxySearch.batchCompleted"
 }

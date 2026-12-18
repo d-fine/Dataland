@@ -240,6 +240,158 @@
         ]
       }
     },
+    "/subscribed-companies/incomplete-information/{companyId}": {
+      "post": {
+        "tags": [
+          "subscribed-companies-controller"
+        ],
+        "summary": "Log a company with incomplete company information",
+        "description": "Adds the company to the persistent log of companies whose fiscal year end or sector could not be completed automatically. Does nothing if the company is already logged.",
+        "operationId": "postCompanyWithIncompleteInformation",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The company is in the log.",
+            "content": {}
+          },
+          "403": {
+            "description": "Access denied."
+          },
+          "404": {
+            "description": "The company does not exist."
+          },
+          "default": {
+            "description": "An error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "default-oauth": []
+          },
+          {
+            "default-bearer-auth": []
+          }
+        ]
+      }
+    },
+    "/portfolios/{portfolioId}/proxy-suggestions": {
+      "post": {
+        "tags": [
+          "portfolio-controller"
+        ],
+        "summary": "Get proxy suggestions for all companies in a portfolio.",
+        "description": "Searches proxy companies for all companies in the portfolio and returns the suggestions not yet decided on.",
+        "operationId": "postProxySuggestions",
+        "parameters": [
+          {
+            "name": "portfolioId",
+            "in": "path",
+            "description": "The unique identifier to identify the portfolio.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "1e63a842-1e65-43ed-b78a-5e7cec155c28"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully determined the proxy suggestions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxySuggestionsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have the right to access this portfolio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxySuggestionsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Portfolio with given portfolioId not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxySuggestionsResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The proxy search could not be started or did not finish in time. The search continues in the background, so a repeated request is answered faster.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxySuggestionsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "default-oauth": []
+          },
+          {
+            "default-bearer-auth": []
+          }
+        ]
+      }
+    },
     "/portfolios/{portfolioId}/proxy-suggestions/decisions": {
       "post": {
         "tags": [
@@ -292,66 +444,6 @@
                 }
               }
             }
-          },
-          "default": {
-            "description": "An error occurred",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "headers": {
-              "WWW-Authenticate": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "default-oauth": []
-          },
-          {
-            "default-bearer-auth": []
-          }
-        ]
-      }
-    },
-    "/subscribed-companies/incomplete-information/{companyId}": {
-      "post": {
-        "tags": [
-          "subscribed-companies-controller"
-        ],
-        "summary": "Log a company with incomplete company information",
-        "description": "Adds the company to the persistent log of companies whose fiscal year end or sector could not be completed automatically. Does nothing if the company is already logged.",
-        "operationId": "postCompanyWithIncompleteInformation",
-        "parameters": [
-          {
-            "name": "companyId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The company is in the log.",
-            "content": {}
-          },
-          "403": {
-            "description": "Access denied."
-          },
-          "404": {
-            "description": "The company does not exist."
           },
           "default": {
             "description": "An error occurred",
@@ -1729,6 +1821,46 @@
               "ACCEPTED_ADD",
               "REJECTED"
             ]
+          }
+        }
+      },
+      "PortfolioProxySuggestion": {
+        "required": [
+          "proxiedCompanyId",
+          "proxyCompanyId"
+        ],
+        "type": "object",
+        "properties": {
+          "proxiedCompanyId": {
+            "type": "string",
+            "description": "The ID of the company that is being replaced by the proxy company.",
+            "example": "c9710c7b-9cd6-446b-85b0-3773d2aceb48"
+          },
+          "proxyCompanyId": {
+            "type": "string",
+            "description": "The ID of the company that proxies the proxied company.",
+            "example": "f1fda7ba-4bd6-4f4c-9d6c-6d3b3a4e0c2a"
+          }
+        }
+      },
+      "ProxySuggestionsResponse": {
+        "required": [
+          "portfolioId",
+          "suggestions"
+        ],
+        "type": "object",
+        "properties": {
+          "portfolioId": {
+            "type": "string",
+            "description": "The unique identifier to identify the portfolio.",
+            "example": "1e63a842-1e65-43ed-b78a-5e7cec155c28"
+          },
+          "suggestions": {
+            "type": "array",
+            "description": "The suggested proxy companies the portfolio owner has not decided on yet.",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioProxySuggestion"
+            }
           }
         }
       },

@@ -132,6 +132,24 @@
       "arguments": {}
     },
     {
+      "name": "user-service.proxySearch",
+      "vhost": "vhost",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "company-service.proxySearch",
+      "vhost": "vhost",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
       "name": "dataSourcing.dataNonSourceable",
       "vhost": "vhost",
       "type": "direct",

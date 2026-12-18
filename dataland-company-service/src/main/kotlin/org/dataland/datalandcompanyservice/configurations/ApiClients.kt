@@ -2,6 +2,7 @@ package org.dataland.datalandcompanyservice.configurations
 
 import okhttp3.OkHttpClient
 import org.dataland.datalandbackend.openApiClient.api.CompanyDataControllerApi
+import org.dataland.datalandbackend.openApiClient.api.CompanyInternalControllerApi
 import org.dataland.userService.openApiClient.api.SubscribedCompaniesControllerApi
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
@@ -23,6 +24,14 @@ class ApiClients(
     fun getCompanyDataControllerApi(
         @Qualifier("AuthenticatedOkHttpClient") authenticatedOkHttpClient: OkHttpClient,
     ): CompanyDataControllerApi = CompanyDataControllerApi(backendBaseUrl, authenticatedOkHttpClient)
+
+    /**
+     * Creates an auto-authenticated version of the CompanyInternalControllerApi of the backend
+     */
+    @Bean
+    fun getCompanyInternalControllerApi(
+        @Qualifier("AuthenticatedOkHttpClient") authenticatedOkHttpClient: OkHttpClient,
+    ): CompanyInternalControllerApi = CompanyInternalControllerApi(backendBaseUrl, authenticatedOkHttpClient)
 
     /**
      * Creates an auto-authenticated version of the SubscribedCompaniesControllerApi of the user service

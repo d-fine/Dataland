@@ -1,12 +1,12 @@
 package org.dataland.datalandcompanyservice.services
 
-import org.dataland.datalandbackendutils.exceptions.InvalidProxySuggestionApiException
 import org.dataland.datalandbackendutils.exceptions.ServiceUnavailableApiException
 import org.dataland.datalandbackendutils.exceptions.SingleApiException
 import org.dataland.datalandbackendutils.model.proxyfinder.ProxySuggestion
 import org.dataland.datalandbackendutils.model.proxyfinder.ProxySuggestionSource
 import org.dataland.datalandcompanyservice.model.ProxySearchCompany
 import org.dataland.datalandcompanyservice.model.ProxySearchLlmResult
+import org.dataland.datalandcompanyservice.model.ProxySearchOutcome
 import org.dataland.datalandcompanyservice.model.ProxySearchStatus
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
@@ -14,8 +14,8 @@ import org.springframework.stereotype.Service
 
 /**
  * Proxy suggestion provider that asks an LLM deployed in Azure OpenAI (Responses API) for the proxy company.
- * The LLM resolves companies to Dataland company IDs via [DatalandCompanyTools]. The returned suggestion is
- * validated by the caller.
+ * The LLM resolves companies to Dataland company IDs via [DatalandCompanyTools]. A found suggestion is validated by
+ * the caller.
  */
 @Service
 @ConditionalOnProperty(name = ["dataland.company-service.provider"], havingValue = "azure")
@@ -23,12 +23,12 @@ class AzureOpenAiProxySuggestionProvider(
     private val proxySearchLlmClient: ProxySearchLlmClient,
 ) : ProxySuggestionProvider {
     companion object {
-        const val NO_SUITABLE_PROXY_SUMMARY = "No suitable proxy company found."
+        const val NO_SUITABLE_PROXY_SUMMARY = ProxySuggestionProvider.NO_SUITABLE_PROXY_SUMMARY
     }
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
-    override fun suggestProxy(company: ProxySearchCompany): ProxySuggestion = mapToSuggestion(company, callLlm(company))
+    override fun research(company: ProxySearchCompany): ProxySearchOutcome = mapToOutcome(company, callLlm(company))
 
     @Suppress("TooGenericExceptionCaught") // any failure of the LLM call must be reported as 503
     private fun callLlm(company: ProxySearchCompany): ProxySearchLlmResult =
@@ -50,25 +50,39 @@ class AzureOpenAiProxySuggestionProvider(
         cause = cause,
     )
 
-    private fun mapToSuggestion(
+    private fun mapToOutcome(
         company: ProxySearchCompany,
         result: ProxySearchLlmResult,
-    ): ProxySuggestion {
+    ): ProxySearchOutcome {
+        val parentName = result.parentName?.takeIf { it.isNotBlank() }
         val proxyCompanyId = result.parentCompanyId
-        if (result.status != ProxySearchStatus.FOUND || proxyCompanyId.isNullOrBlank()) {
-            throw InvalidProxySuggestionApiException(
-                summary = NO_SUITABLE_PROXY_SUMMARY,
-                message = explainMissingProxy(company, result),
+        if (result.status == ProxySearchStatus.FOUND && !proxyCompanyId.isNullOrBlank()) {
+            return ProxySearchOutcome.Found(
+                suggestion = buildSuggestion(company, result, proxyCompanyId),
+                parentName = parentName,
+                explanation = result.reasoning.orEmpty(),
             )
         }
-        return ProxySuggestion(
-            companyId = company.companyId,
-            proxyCompanyId = proxyCompanyId,
-            confidence = (result.confidence ?: 0.0).coerceIn(0.0, 1.0),
-            reasoning = result.reasoning.orEmpty(),
-            sources = result.sources.map { ProxySuggestionSource(title = it.title, url = it.url) },
-        )
+        val explanation = explainMissingProxy(company, result)
+        return when (result.status) {
+            ProxySearchStatus.FOUND -> ProxySearchOutcome.ParentNotOnDataland(parentName, explanation)
+            ProxySearchStatus.SELF -> ProxySearchOutcome.Self(explanation)
+            ProxySearchStatus.AMBIGUOUS -> ProxySearchOutcome.Ambiguous(explanation)
+            ProxySearchStatus.UNCLEAR -> ProxySearchOutcome.Unclear(explanation)
+        }
     }
+
+    private fun buildSuggestion(
+        company: ProxySearchCompany,
+        result: ProxySearchLlmResult,
+        proxyCompanyId: String,
+    ) = ProxySuggestion(
+        companyId = company.companyId,
+        proxyCompanyId = proxyCompanyId,
+        confidence = (result.confidence ?: 0.0).coerceIn(0.0, 1.0),
+        reasoning = result.reasoning.orEmpty(),
+        sources = result.sources.map { ProxySuggestionSource(title = it.title, url = it.url) },
+    )
 
     /**
      * Builds a human-readable explanation why no proxy company could be suggested, including the reasoning of the LLM.

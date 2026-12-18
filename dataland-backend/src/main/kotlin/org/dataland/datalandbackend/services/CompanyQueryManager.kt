@@ -6,7 +6,9 @@ import org.dataland.datalandbackend.entities.CompanyIdentifierEntity
 import org.dataland.datalandbackend.entities.StoredCompanyEntity
 import org.dataland.datalandbackend.interfaces.CompanyIdAndName
 import org.dataland.datalandbackend.model.StoredCompany
+import org.dataland.datalandbackend.model.companies.BasicCompanyIdAndName
 import org.dataland.datalandbackend.model.companies.CompanyIdentifierValidationResult
+import org.dataland.datalandbackend.model.companies.CompanyProxySearchInformation
 import org.dataland.datalandbackend.model.enums.company.IdentifierType
 import org.dataland.datalandbackend.repositories.CompanyIdentifierRepository
 import org.dataland.datalandbackend.repositories.IsinLeiRepository
@@ -304,5 +306,58 @@ class CompanyQueryManager
                     )
                 }
             }
+        }
+
+        /**
+         * Retrieves the information needed for proxy searches of the companies with the given IDs, including the
+         * Dataland companies of their parent company LEIs. Uses a constant number of queries, independent of the
+         * number of companies.
+         * @param companyIds the Dataland company IDs
+         * @return the information of the found companies in the order of the given IDs; unknown IDs are omitted
+         */
+        @Transactional(readOnly = true)
+        fun getProxySearchInformationByIds(companyIds: Collection<String>): List<CompanyProxySearchInformation> {
+            if (companyIds.isEmpty()) return emptyList()
+            val storedCompanies =
+                companyRepository.fetchCompaniesWithAlternativeNamesByIds(companyIds).associateBy { it.companyId }
+
+            val identifiersByCompanyId =
+                if (storedCompanies.isEmpty()) {
+                    emptyMap()
+                } else {
+                    companyIdentifierRepository
+                        .findAllByCompanyIdsExcludingType(storedCompanies.keys, IdentifierType.Isin)
+                        .groupBy { it.company.companyId }
+                }
+            val parentCompaniesByLei = getCompaniesByLeis(storedCompanies.values.mapNotNull { it.nonBlankParentLei() })
+
+            return companyIds.distinct().mapNotNull { companyId ->
+                storedCompanies[companyId]?.let { company ->
+                    val parentCompanyLei = company.nonBlankParentLei()
+                    CompanyProxySearchInformation(
+                        companyId = company.companyId,
+                        companyName = company.companyName,
+                        companyAlternativeNames = company.companyAlternativeNames.orEmpty(),
+                        identifiers =
+                            identifiersByCompanyId[companyId]
+                                .orEmpty()
+                                .groupBy({ it.identifierType }, { it.identifierValue })
+                                .mapValues { (_, values) -> values.sorted() },
+                        countryCode = company.countryCode,
+                        headquarters = company.headquarters,
+                        parentCompanyLei = parentCompanyLei,
+                        parentCompany = parentCompanyLei?.let { parentCompaniesByLei[it] },
+                    )
+                }
+            }
+        }
+
+        private fun StoredCompanyEntity.nonBlankParentLei(): String? = parentCompanyLei?.trim()?.takeIf { it.isNotEmpty() }
+
+        private fun getCompaniesByLeis(leis: Collection<String>): Map<String, CompanyIdAndName> {
+            if (leis.isEmpty()) return emptyMap()
+            return companyIdentifierRepository
+                .findAllWithCompanyByTypeAndValues(IdentifierType.Lei, leis.toSet())
+                .associate { it.identifierValue to BasicCompanyIdAndName(it.company.companyId, it.company.companyName) }
         }
     }

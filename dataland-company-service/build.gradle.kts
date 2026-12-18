@@ -24,6 +24,7 @@ plugins {
     id("com.gorylenko.gradle-git-properties")
     id("org.springframework.boot")
     kotlin("kapt")
+    id("org.jetbrains.kotlin.plugin.jpa")
 }
 
 // The company service is internal only and must not serve a Swagger UI. Only the API docs starter is used and the UI
@@ -54,11 +55,21 @@ dependencies {
     implementation(libs.spring.boot.starter.aspectj)
     implementation(libs.jackson.module.kotlin)
     implementation(libs.openai.java)
+    implementation(libs.flyway)
+    implementation(libs.spring.boot.starter.flyway)
+    implementation(libs.flyway.core)
+    implementation(Spring.boot.data.jpa)
+    runtimeOnly(libs.h2)
+    runtimeOnly(libs.postgresql)
     kapt(Spring.boot.configurationProcessor)
     testImplementation(Spring.boot.test)
     testImplementation(libs.mockito.kotlin)
     testImplementation(Spring.security.spring_security_test)
     testImplementation(libs.spring.boot.webmvc.test)
+    testImplementation(project(":dataland-backend-utils", "testArtifacts"))
+    testImplementation(libs.spring.boot.jdbc.test)
+    testImplementation(libs.testcontainers.junit.jupiter)
+    testImplementation(libs.testcontainers.postgresql)
 }
 
 openApi {
