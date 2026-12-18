@@ -179,10 +179,7 @@ data class StoredCompanyEntity(
         updateIfNotNull(patch.companyLegalForm) { storedCompanyEntity.companyLegalForm = it }
         updateIfNotNull(patch.headquarters) { storedCompanyEntity.headquarters = it }
         updateIfNotNull(patch.headquartersPostalCode) { storedCompanyEntity.headquartersPostalCode = it }
-        updateIfNotNull(patch.fiscalYearEnd) {
-            storedCompanyEntity.fiscalYearEnd = FiscalYearEndUtils.normalize(it)
-            storedCompanyEntity.reportingPeriodShift = FiscalYearEndUtils.deriveReportingPeriodShift(it)
-        }
+        updateIfNotNull(patch.fiscalYearEnd) { storedCompanyEntity.fiscalYearEnd = FiscalYearEndUtils.normalize(it) }
         updateIfNotNull(patch.reportingPeriodShift) { storedCompanyEntity.reportingPeriodShift = it }
         updateIfNotNull(patch.sector) { storedCompanyEntity.sector = it }
         updateIfNotNull(patch.sectorCodeWz) { storedCompanyEntity.sectorCodeWz = it }
@@ -230,8 +227,7 @@ data class StoredCompanyEntity(
         this.headquarters = put.headquarters
         this.headquartersPostalCode = put.headquartersPostalCode
         this.fiscalYearEnd = put.fiscalYearEnd?.let { FiscalYearEndUtils.normalize(it) }
-        this.reportingPeriodShift =
-            put.reportingPeriodShift ?: put.fiscalYearEnd?.let { FiscalYearEndUtils.deriveReportingPeriodShift(it) }
+        this.reportingPeriodShift = put.reportingPeriodShift
         this.sector = put.sector
         this.sectorCodeWz = put.sectorCodeWz
         this.countryCode = put.countryCode
