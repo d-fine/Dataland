@@ -10,6 +10,7 @@ import com.openai.models.responses.ResponseTextConfig
 import org.dataland.datalandbackendutils.utils.JsonUtils.defaultObjectMapper
 import org.dataland.datalandcompanyservice.configurations.AzureOpenAiClientConfiguration
 import org.dataland.datalandcompanyservice.model.EnrichmentCompany
+import org.dataland.datalandcompanyservice.model.EnrichmentLlmResult
 import org.dataland.datalandcompanyservice.model.EnrichmentResult
 import org.dataland.datalandcompanyservice.utils.WebSearchToolUtils
 import org.slf4j.LoggerFactory
@@ -22,8 +23,8 @@ import java.nio.charset.StandardCharsets
 import kotlin.jvm.optionals.getOrNull
 
 /**
- * Enrichment provider that asks an LLM deployed in Azure OpenAI (Responses API) for the fiscal year end and sector
- * in a single request. The LLM must back its answer with the hosted web search tool (executed by Azure) and cite
+ * Enrichment provider that asks an LLM deployed in Azure OpenAI (Responses API) for the fiscal year end, reporting period
+ * shift and sector in a single request. The LLM must back its answer with the hosted web search tool (executed by Azure) and cite
  * source URLs, which are kept for traceability. If web search is disabled or the call fails, the result is
  * [EnrichmentResult.NONE], so that the company is handed over to a human.
  */
@@ -86,8 +87,8 @@ class AzureOpenAiCompanyInformationEnrichmentProvider(
 
     private fun outcomeOf(result: EnrichmentResult): Outcome =
         when {
-            result.fiscalYearEnd != null && result.sector != null -> Outcome.SUCCESS
-            result.fiscalYearEnd != null || result.sector != null -> Outcome.PARTIAL
+            result.fiscalYearEnd != null && result.sector != null && result.reportingPeriodShift != null -> Outcome.SUCCESS
+            result.fiscalYearEnd != null || result.sector != null || result.reportingPeriodShift != null -> Outcome.PARTIAL
             else -> Outcome.NO_RESULT
         }
 
@@ -117,6 +118,7 @@ class AzureOpenAiCompanyInformationEnrichmentProvider(
                 "reasoningTokens" to usage?.outputTokensDetails()?.reasoningTokens(),
                 "webSearchCalls" to response?.output()?.count { it.webSearchCall().isPresent },
                 "fiscalYearEndFound" to result?.let { it.fiscalYearEnd != null },
+                "reportingPeriodShiftFound" to result?.let { it.reportingPeriodShift != null },
                 "sectorFound" to result?.let { it.sector != null },
                 "sourceUrls" to result?.sourceUrls?.size,
                 "errorType" to error?.javaClass?.simpleName,
@@ -140,14 +142,23 @@ class AzureOpenAiCompanyInformationEnrichmentProvider(
     }
 
     /**
-     * Structured output of the answer. Values are plain strings, so that "unknown" stays possible and the parser
-     * remains the single place where they are validated.
+     * Structured output of the answer, matching [EnrichmentLlmResult]. A value that could not be determined is null.
+     * The parser still validates all values.
      */
     private fun resultFormat(): ResponseFormatTextJsonSchemaConfig {
         val properties =
             mapOf(
-                "fiscalYearEnd" to mapOf("type" to "string"),
-                "sector" to mapOf("type" to "string"),
+                "fiscalYearEnd" to mapOf("type" to listOf("string", "null"), "description" to "dd-MMM, e.g. 31-Dec"),
+                "reportingPeriodShift" to
+                    mapOf(
+                        "type" to listOf("integer", "null"),
+                        "enum" to EnrichmentResponseParser.ALLOWED_REPORTING_PERIOD_SHIFTS + null,
+                    ),
+                "sector" to
+                    mapOf(
+                        "type" to listOf("string", "null"),
+                        "enum" to EnrichmentResponseParser.ALLOWED_SECTORS + null,
+                    ),
                 "sourceUrls" to mapOf("type" to "array", "items" to mapOf("type" to "string")),
             )
         val schema =

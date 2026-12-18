@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service
 class MockCompanyInformationEnrichmentProvider(
     @Value("\${dataland.company-service.mock.fiscal-year-end:}") fiscalYearEnd: String,
     @Value("\${dataland.company-service.mock.sector:}") sector: String,
+    @Value("\${dataland.company-service.mock.reporting-period-shift:}") reportingPeriodShift: String,
 ) : CompanyInformationEnrichmentProvider {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -27,6 +28,7 @@ class MockCompanyInformationEnrichmentProvider(
         EnrichmentResult(
             fiscalYearEnd = fiscalYearEnd.trim().ifBlank { null },
             sector = sector.trim().ifBlank { null },
+            reportingPeriodShift = reportingPeriodShift.trim().toIntOrNull(),
         )
 
     override fun enrich(company: EnrichmentCompany): EnrichmentResult {

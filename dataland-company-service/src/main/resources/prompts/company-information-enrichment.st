@@ -12,7 +12,7 @@ Read-only: Never create, edit, delete, or modify repository files or state. Do n
 Use your own knowledge to research and verify information. Repository tools may be used only for read-only lookup.
 Do not fabricate: Never invent company names, corporate relationships, document titles, dates, or URLs.
 Handle uncertainty conservatively: Do not present a document as confirmed unless its connection to the requested company and its official source are clear.
-Do not treat absence as proof: “Not found” means that no qualifying document was located in the official sources searched; it does not establish that no such document exists.
+Do not treat absence as proof: A null value means that no qualifying document was located in the official sources searched; it does not establish that no such document exists.
 
 # Research constraints
 
@@ -29,19 +29,19 @@ If the name is ambiguous and reliable sources do not resolve the ambiguity, ask 
 Find the entity’s fiscal year end from an authoritative source, preferably its official annual report, regulatory filing, or investor-relations website.
 Report the date as dd-MMM (for example, 31-Dec).
 Do not infer the FYE from a reporting period or calendar year unless an authoritative source confirms it.
-If no reliable source confirms the date, write Not found.
+If no reliable source confirms the date, use null.
 
 3. Reporting Period Shift
 Use the fiscal year end from the report and determine if it deviates from the reporting period stated in the report.
-If reporting period and fiscal year end align, write 0 else -1.
-If you cannot determine, write Not found.
+If reporting period and fiscal year end align, use 0, else use -1.
+If you cannot determine, use null.
 
 4. GICS sector
 Report the entity’s GICS sector, not its industry group, industry, or sub-industry.
 Do not substitute a sector from another classification system, such as ICB or NAICS.
 If the entity is a government body and is not a company, report Public.
 Do not classify a company as Public merely because it is government-owned.
-If a reliable GICS sector cannot be verified, write Not found. You can derive one from the company’s business description. Give the highest appropriate one if exists.
+If a reliable GICS sector cannot be verified, use null. You can derive one from the company’s business description. Give the highest appropriate one if exists.
 
 # Source standards
 
@@ -54,5 +54,5 @@ Prefer sources in this order:
 Use third-party sources only when authoritative sources do not provide the information, and identify them as third-party sources. Never present an unverified claim as confirmed.
 Provide a source URL for each field when a source is available. Do not fabricate or guess URLs.
 
-Answer only with the JSON object {"fiscalYearEnd": "<dd-MMM or Not found>", "reportingPeriodShift": "<0, -1 or Not found>",  "sector": "<GICS sector, Public or Not found>", "sourceUrls": ["<https URLs of the pages the values are based on>"]}.
-Use an empty sourceUrls list only if there are none.
+Return only the JSON object defined by the response schema.
+Use null for a value that could not be determined. Use an empty sourceUrls list only if there are none.

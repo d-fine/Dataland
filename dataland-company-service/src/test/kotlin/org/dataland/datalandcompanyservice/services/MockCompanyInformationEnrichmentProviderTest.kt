@@ -11,21 +11,21 @@ class MockCompanyInformationEnrichmentProviderTest {
 
     @Test
     fun `the configured values are returned`() {
-        val provider = MockCompanyInformationEnrichmentProvider("31-Dec", "Industrials")
+        val provider = MockCompanyInformationEnrichmentProvider("31-Dec", "Industrials", "0")
 
-        assertEquals(EnrichmentResult("31-Dec", "Industrials"), provider.enrich(company))
+        assertEquals(EnrichmentResult("31-Dec", "Industrials", 0), provider.enrich(company))
     }
 
     @Test
     fun `blank configured values are returned as missing`() {
-        val provider = MockCompanyInformationEnrichmentProvider(" ", "Energy")
+        val provider = MockCompanyInformationEnrichmentProvider(" ", "Energy", " ")
 
-        assertEquals(EnrichmentResult(null, "Energy"), provider.enrich(company))
+        assertEquals(EnrichmentResult(null, "Energy", null), provider.enrich(company))
     }
 
     @Test
     fun `no configured values result in nothing being determined`() {
-        val provider = MockCompanyInformationEnrichmentProvider("", "")
+        val provider = MockCompanyInformationEnrichmentProvider("", "", "")
 
         assertEquals(EnrichmentResult.NONE, provider.enrich(company))
     }

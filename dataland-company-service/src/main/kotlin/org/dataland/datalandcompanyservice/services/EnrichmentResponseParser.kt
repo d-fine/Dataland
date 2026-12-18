@@ -1,93 +1,66 @@
 package org.dataland.datalandcompanyservice.services
 
-import com.fasterxml.jackson.core.JacksonException
-import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.core.JsonProcessingException
 import org.dataland.datalandbackendutils.utils.FiscalYearEndUtils
 import org.dataland.datalandbackendutils.utils.JsonUtils.defaultObjectMapper
+import org.dataland.datalandcompanyservice.model.EnrichmentLlmResult
 import org.dataland.datalandcompanyservice.model.EnrichmentResult
 import org.slf4j.LoggerFactory
 
 /**
- * Parses the raw LLM answer of the enrichment into an [EnrichmentResult]. Each field is parsed independently:
- * an empty, "unknown", "Not found" or malformed value only makes that field missing.
- * A 29-Feb fiscal year end is mapped to 28-Feb.
- * The sector must be one of the 11 GICS sectors or "Public" and is returned in canonical spelling.
- * A malformed answer makes both fields missing.
- * Expected answer: {"fiscalYearEnd": "dd-MMM", "sector": "<sector>", "sourceUrls": ["https://..."]}, optionally
- * wrapped in a markdown code block. The cited http(s) source URLs are only kept for traceability;
- * values without a source are still accepted.
+ * Parses the structured answer of the enrichment LLM (JSON matching [EnrichmentLlmResult]) into an
+ * [EnrichmentResult]. Each value is validated independently: an invalid value only makes that value missing.
+ * A 29-Feb fiscal year end is mapped to 28-Feb, the reporting period shift must be 0 or -1 and the sector must be
+ * one of the 11 GICS sectors or "Public" (returned in canonical spelling). Source URLs must be http(s) URLs.
+ * An answer that is not valid JSON makes all values missing.
  */
 object EnrichmentResponseParser {
-    private const val FISCAL_YEAR_END_FIELD = "fiscalYearEnd"
-    private const val SECTOR_FIELD = "sector"
-    private const val SOURCE_URLS_FIELD = "sourceUrls"
-    private val httpUrl = Regex("""^https?://\S+$""", RegexOption.IGNORE_CASE)
-    private val missingMarkers = setOf("unknown", "not found")
-    private val allowedSectors =
+    /** The sectors the LLM may answer with. */
+    val ALLOWED_SECTORS =
         listOf(
             "Energy", "Materials", "Industrials", "Consumer Discretionary", "Consumer Staples", "Health Care",
             "Financials", "Information Technology", "Communication Services", "Utilities", "Real Estate", "Public",
-        ).associateBy { it.lowercase() }
-    private val openingCodeFence = Regex("""^```(?:json)?\s*""", RegexOption.IGNORE_CASE)
-    private val closingCodeFence = Regex("""\s*```$""")
+        )
 
+    /** The reporting period shifts the LLM may answer with. */
+    val ALLOWED_REPORTING_PERIOD_SHIFTS = listOf(0, -1)
+
+    private val sectorsByLowercaseName = ALLOWED_SECTORS.associateBy { it.lowercase() }
+    private val httpUrl = Regex("""^https?://\S+$""", RegexOption.IGNORE_CASE)
     private val logger = LoggerFactory.getLogger(javaClass)
 
     /**
      * Parses the answer.
-     * @param rawAnswer the raw answer of the LLM
+     * @param rawAnswer the raw JSON answer of the LLM
      * @return the valid values, null for each missing or invalid value
      */
     fun parse(rawAnswer: String?): EnrichmentResult {
-        val root = readJsonObject(rawAnswer) ?: return EnrichmentResult.NONE
-        val sourceUrls = readSourceUrls(root)
-        val fiscalYearEnd =
-            readTextField(root, FISCAL_YEAR_END_FIELD)
-                ?.let { FiscalYearEndUtils.normalize(it) }
-                ?.takeIf { FiscalYearEndUtils.isValid(it) }
-        val sector = readTextField(root, SECTOR_FIELD)?.let { allowedSectors[it.lowercase()] }
-        return when {
-            fiscalYearEnd == null && sector == null -> {
-                EnrichmentResult.NONE
-            }
-
-            else -> {
-                EnrichmentResult(fiscalYearEnd, sector, sourceUrls)
-            }
-        }
+        val answer = readAnswer(rawAnswer) ?: return EnrichmentResult.NONE
+        return EnrichmentResult(
+            fiscalYearEnd =
+                answer.fiscalYearEnd
+                    ?.trim()
+                    ?.let { FiscalYearEndUtils.normalize(it) }
+                    ?.takeIf { FiscalYearEndUtils.isValid(it) },
+            sector =
+                answer.sector
+                    ?.trim()
+                    ?.lowercase()
+                    ?.let { sectorsByLowercaseName[it] },
+            reportingPeriodShift = answer.reportingPeriodShift?.takeIf { it in ALLOWED_REPORTING_PERIOD_SHIFTS },
+            sourceUrls = answer.sourceUrls.map { it.trim() }.filter { httpUrl.matches(it) },
+        ).takeIf { it.hasValue() } ?: EnrichmentResult.NONE
     }
 
-    private fun readSourceUrls(root: JsonNode): List<String> =
-        root
-            .get(SOURCE_URLS_FIELD)
-            ?.takeIf { it.isArray }
-            ?.mapNotNull { it.takeIf { node -> node.isTextual }?.asText()?.trim() }
-            ?.filter { httpUrl.matches(it) }
-            .orEmpty()
+    private fun EnrichmentResult.hasValue() = fiscalYearEnd != null || sector != null || reportingPeriodShift != null
 
-    private fun readJsonObject(rawAnswer: String?): JsonNode? {
-        val json =
-            rawAnswer
-                ?.trim()
-                ?.replace(openingCodeFence, "")
-                ?.replace(closingCodeFence, "")
-                ?.takeIf { it.isNotBlank() } ?: return null
+    private fun readAnswer(rawAnswer: String?): EnrichmentLlmResult? {
+        if (rawAnswer.isNullOrBlank()) return null
         return try {
-            defaultObjectMapper.readTree(json)?.takeIf { it.isObject }
-        } catch (exception: JacksonException) {
-            logger.warn("Enrichment answer is not valid JSON: ${exception.originalMessage}")
+            defaultObjectMapper.readValue(rawAnswer, EnrichmentLlmResult::class.java)
+        } catch (exception: JsonProcessingException) {
+            logger.warn("Enrichment answer is not a valid result object: ${exception.originalMessage}")
             null
         }
     }
-
-    private fun readTextField(
-        root: JsonNode,
-        fieldName: String,
-    ): String? =
-        root
-            .get(fieldName)
-            ?.takeIf { it.isTextual }
-            ?.asText()
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() && it.lowercase() !in missingMarkers }
 }

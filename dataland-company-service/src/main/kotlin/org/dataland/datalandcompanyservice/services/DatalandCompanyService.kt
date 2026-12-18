@@ -122,12 +122,13 @@ class DatalandCompanyService(
             website = companyInformation.website?.takeIf { it.isNotBlank() },
             fiscalYearEnd = companyInformation.fiscalYearEnd?.takeIf { it.isNotBlank() },
             sector = companyInformation.sector?.takeIf { it.isNotBlank() },
+            reportingPeriodShift = companyInformation.reportingPeriodShift,
         )
     }
 
     /**
-     * Patches the fiscal year end and/or sector of the company with the given ID. Only non-null values are sent,
-     * all other fields of the company remain untouched. Does nothing if both values are null.
+     * Patches the fiscal year end, reporting period shift and/or sector of the company with the given ID. Only
+     * non-null values are sent, all other fields of the company remain untouched. Does nothing if all values are null.
      * Requires ROLE_ADMIN for the company-service account: the backend (CompanyRoleChecker.canUserPatchFieldsForCompany)
      * only lets admins patch fiscalYearEnd and sector; owners and uploaders may only patch website and contact details.
      * Trade-off: ROLE_ADMIN also grants the company-service all other admin endpoints. Narrowing the checker rule to
@@ -135,16 +136,22 @@ class DatalandCompanyService(
      * @param companyId the Dataland company ID
      * @param fiscalYearEnd the fiscal year end in the format dd-MMM or null if it should not be patched
      * @param sector the sector or null if it should not be patched
+     * @param reportingPeriodShift the reporting period shift or null if it should not be patched
      */
-    fun patchFiscalYearEndAndSector(
+    fun patchEnrichedInformation(
         companyId: String,
         fiscalYearEnd: String?,
         sector: String?,
+        reportingPeriodShift: Int?,
     ) {
-        if (fiscalYearEnd == null && sector == null) return
+        if (fiscalYearEnd == null && sector == null && reportingPeriodShift == null) return
         companyDataControllerApi.patchCompanyById(
             companyId,
-            CompanyInformationPatch(fiscalYearEnd = fiscalYearEnd, sector = sector),
+            CompanyInformationPatch(
+                fiscalYearEnd = fiscalYearEnd,
+                sector = sector,
+                reportingPeriodShift = reportingPeriodShift,
+            ),
         )
     }
 
