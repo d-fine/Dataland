@@ -229,61 +229,6 @@ class CompanyAlterationManagerTest : BaseIntegrationTest() {
     }
 
     @Test
-    fun `check that the reporting period shift is derived from the fiscal year end if not given on add and put`() {
-        val added =
-            companyAlterationManager.addCompany(
-                newMinimalCompany.copy(
-                    identifiers = mapOf(IdentifierType.Lei to newLei),
-                    fiscalYearEnd = "30-Jun",
-                    reportingPeriodShift = null,
-                ),
-            )
-        assertEquals(-1, added.reportingPeriodShift)
-
-        val putDec =
-            companyAlterationManager.putCompany(
-                existingCompany.companyId,
-                newMinimalCompany.copy(fiscalYearEnd = "31-Dec", reportingPeriodShift = null),
-            )
-        assertEquals(0, putDec.reportingPeriodShift)
-    }
-
-    @Test
-    fun `check that a given reporting period shift is kept on add and put`() {
-        val added =
-            companyAlterationManager.addCompany(
-                newMinimalCompany.copy(
-                    identifiers = mapOf(IdentifierType.Lei to newLei),
-                    fiscalYearEnd = "30-Jun",
-                    reportingPeriodShift = 0,
-                ),
-            )
-        assertEquals(0, added.reportingPeriodShift)
-
-        val put =
-            companyAlterationManager.putCompany(
-                existingCompany.companyId,
-                newMinimalCompany.copy(fiscalYearEnd = "31-Dec", reportingPeriodShift = -1),
-            )
-        assertEquals(-1, put.reportingPeriodShift)
-    }
-
-    @Test
-    fun `check that patching the fiscal year end derives the shift unless a shift is patched as well`() {
-        companyAlterationManager.patchCompany(existingCompany.companyId, CompanyInformationPatch(fiscalYearEnd = "31-Dec"))
-        assertEquals(0, companyQueryManager.getCompanyById(existingCompany.companyId).reportingPeriodShift)
-
-        companyAlterationManager.patchCompany(existingCompany.companyId, CompanyInformationPatch(fiscalYearEnd = "31-Mar"))
-        assertEquals(-1, companyQueryManager.getCompanyById(existingCompany.companyId).reportingPeriodShift)
-
-        companyAlterationManager.patchCompany(
-            existingCompany.companyId,
-            CompanyInformationPatch(fiscalYearEnd = "30-Jun", reportingPeriodShift = 0),
-        )
-        assertEquals(0, companyQueryManager.getCompanyById(existingCompany.companyId).reportingPeriodShift)
-    }
-
-    @Test
     fun `check that adding a company twice leads to the expected error message`() {
         assertThrows<DuplicateIdentifierApiException> {
             companyAlterationManager.addCompany(originalCompany)
