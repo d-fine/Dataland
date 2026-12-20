@@ -28,7 +28,9 @@ import java.util.concurrent.TimeUnit
  *
  * Failures of single companies are reported as [ProxySearchBatchItemStatus.FAILED]. Failures that affect the whole
  * batch (reading the stored results, fetching the companies from the backend) are propagated.
- * @param maxBatchDuration the maximum duration of the parallel searches of a batch; unfinished searches are cancelled
+ * @param maxBatchDuration the maximum duration of the parallel searches of a batch including all retry rounds;
+ * unfinished searches are cancelled
+ * @param maxRetryRounds how often companies whose search failed are searched again
  */
 @Suppress("LongParameterList")
 @Service
@@ -42,6 +44,7 @@ class ProxySearchBatchProcessor(
     @Value("\${dataland.company-service.proxy-search-batch.max-batch-duration}") private val maxBatchDuration: Duration,
     @Value("\${dataland.company-service.proxy-search-batch.ramp-up}") rampUp: Duration,
     @Value("\${dataland.company-service.azure.max-research-duration:0s}") maxResearchDuration: Duration,
+    @Value("\${dataland.company-service.proxy-search-batch.max-retry-rounds:0}") private val maxRetryRounds: Int,
 ) {
     companion object {
         const val INVALID_COMPANY_ID_REASON = "Invalid company ID."
@@ -65,8 +68,13 @@ class ProxySearchBatchProcessor(
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
+    private val minimumRoundDuration: Duration = rampUp.plus(maxResearchDuration)
+
     init {
-        require(maxBatchDuration > rampUp.plus(maxResearchDuration)) {
+        require(maxRetryRounds >= 0) {
+            "The maximum number of retry rounds must not be negative (is $maxRetryRounds)."
+        }
+        require(maxBatchDuration > minimumRoundDuration) {
             "The maximum batch duration ($maxBatchDuration) must be longer than the ramp-up ($rampUp) plus the " +
                 "maximum research duration ($maxResearchDuration)."
         }
@@ -98,20 +106,62 @@ class ProxySearchBatchProcessor(
             }
         }
 
+        var searchPhase = SearchPhaseResult(emptyMap(), 0, 0)
         if (companyIdsToSearch.isNotEmpty()) {
             val companies = datalandCompanyService.getCompanies(companyIdsToSearch)
             companyIdsToSearch.filterNot { it in companies }.forEach { results[it] = failed(it, COMPANY_NOT_FOUND_REASON) }
-            results += searchInParallel(companies.values.toList())
+            searchPhase = searchWithRetries(batchId, companies.values.toList(), startTime)
+            results += searchPhase.results
         }
 
         val orderedResults = distinctCompanyIds.map { results.getValue(it) }
-        logSummary(batchId, orderedResults, decisions.values.count { it is ProxySearchReuseDecision.UseStored }, startTime)
+        val reusedCount = decisions.values.count { it is ProxySearchReuseDecision.UseStored }
+        logSummary(batchId, orderedResults, reusedCount, searchPhase, startTime)
         return orderedResults
     }
 
-    private fun searchInParallel(companies: List<ProxySearchCompany>): Map<String, ProxySearchBatchItemResult> {
+    private data class SearchPhaseResult(
+        val results: Map<String, ProxySearchBatchItemResult>,
+        val retriedCount: Int,
+        val recoveredCount: Int,
+    )
+
+    private fun searchWithRetries(
+        batchId: String,
+        companies: List<ProxySearchCompany>,
+        startTime: Long,
+    ): SearchPhaseResult {
+        val deadline = startTime + maxBatchDuration.toMillis()
+        val results = searchInParallel(companies, deadline - System.currentTimeMillis()).toMutableMap()
+        var retriedCount = 0
+        var recoveredCount = 0
+        for (round in 1..maxRetryRounds) {
+            val companiesToRetry = companies.filter { results.getValue(it.companyId).status == ProxySearchBatchItemStatus.FAILED }
+            val remainingMillis = deadline - System.currentTimeMillis()
+            val enoughTimeLeft = remainingMillis > minimumRoundDuration.toMillis()
+            if (companiesToRetry.isNotEmpty() && !enoughTimeLeft) {
+                logger.info(
+                    "Batch $batchId: skipping retry round $round for ${companiesToRetry.size} companies, " +
+                        "only $remainingMillis ms of the batch duration left.",
+                )
+            }
+            if (companiesToRetry.isEmpty() || !enoughTimeLeft) break
+            val retryResults = searchInParallel(companiesToRetry, remainingMillis)
+            val recovered = retryResults.values.count { it.status != ProxySearchBatchItemStatus.FAILED }
+            results += retryResults
+            retriedCount += companiesToRetry.size
+            recoveredCount += recovered
+            logger.info("Batch $batchId, retry round $round: $recovered of ${companiesToRetry.size} failed companies recovered.")
+        }
+        return SearchPhaseResult(results, retriedCount, recoveredCount)
+    }
+
+    private fun searchInParallel(
+        companies: List<ProxySearchCompany>,
+        timeoutMillis: Long,
+    ): Map<String, ProxySearchBatchItemResult> {
         val tasks = companies.map { company -> Callable { searchAndStore(company) } }
-        val futures = proxySearchExecutor.invokeAll(tasks, maxBatchDuration.toMillis(), TimeUnit.MILLISECONDS).toList()
+        val futures = proxySearchExecutor.invokeAll(tasks, timeoutMillis, TimeUnit.MILLISECONDS).toList()
         return companies.zip(futures).associate { (company, future) -> company.companyId to collect(company, future) }
     }
 
@@ -185,11 +235,13 @@ class ProxySearchBatchProcessor(
         batchId: String,
         results: List<ProxySearchBatchItemResult>,
         reusedCount: Int,
+        searchPhase: SearchPhaseResult,
         startTime: Long,
     ) {
         val countsByStatus = ProxySearchBatchItemStatus.entries.associateWith { status -> results.count { it.status == status } }
         logger.info(
-            "Processed proxy search batch $batchId with ${results.size} companies ($reusedCount reused stored results) " +
+            "Processed proxy search batch $batchId with ${results.size} companies ($reusedCount reused stored results, " +
+                "${searchPhase.retriedCount} retried, ${searchPhase.recoveredCount} recovered) " +
                 "in ${System.currentTimeMillis() - startTime} ms: $countsByStatus.",
         )
     }
