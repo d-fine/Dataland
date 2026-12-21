@@ -66,4 +66,6 @@ object UserServiceOpenApiDescriptionsAndExamples {
     const val HELP_REQUEST_TOPIC_EXAMPLE = "Find company identifiers."
     const val HELP_REQUEST_MESSAGE = "The help request message to dataland."
     const val HELP_REQUEST_MESSAGE_EXAMPLE = "I need help finding identifiers for company x, y, z to be able to add them to my portfolio."
+
+    const val PROXY_SUGGESTIONS_DESCRIPTION = "The suggested proxy companies the portfolio owner has not decided on yet."
 }

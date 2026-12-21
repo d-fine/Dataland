@@ -18,4 +18,6 @@ object ExchangeName {
     const val USER_SERVICE_COMPANY_INFORMATION_EVENTS = "user-service.companyInformation"
     const val DATA_SOURCING_SERVICE_REQUEST_EVENTS = "data-sourcing-service.requests"
     const val QA_SERVICE_NON_SOURCEABILITY_DECISIONS = "qa-service.nonSourceabilityDecisions"
+    const val USER_SERVICE_PROXY_SEARCH_EVENTS = "user-service.proxySearch"
+    const val COMPANY_SERVICE_PROXY_SEARCH_EVENTS = "company-service.proxySearch"
 }

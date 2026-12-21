@@ -12,6 +12,7 @@ import org.dataland.datalandmessagequeueutils.messages.email.EmailMessage
 import org.dataland.datalandmessagequeueutils.messages.email.EmailRecipient
 import org.dataland.datalandmessagequeueutils.messages.email.InternalEmailContentTable
 import org.dataland.datalandmessagequeueutils.messages.email.Value
+import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchRequestedPayload
 import org.dataland.datalanduserservice.model.SupportRequestData
 import org.dataland.keycloakAdapter.auth.DatalandAuthentication
 import org.slf4j.LoggerFactory
@@ -128,6 +129,33 @@ class MessageQueuePublisherService
                 correlationId,
                 ExchangeName.SEND_EMAIL,
                 RoutingKeyNames.EMAIL,
+            )
+        }
+
+        /**
+         * Method to publish a proxy search request for the given companies
+         * @param batchId The ID of the proxy search request
+         * @param portfolioId The ID of the portfolio the companies belong to
+         * @param companyIds The IDs of the companies to search proxies for
+         * @param correlationId The correlation ID of the request initiating the event
+         */
+        fun publishProxySearchBatchRequest(
+            batchId: String,
+            portfolioId: String,
+            companyIds: List<String>,
+            correlationId: String,
+        ) {
+            logger
+                .info(
+                    "Publish proxy search request for batch '$batchId' with ${companyIds.size} companies." +
+                        " Correlation ID: '$correlationId'.",
+                )
+            cloudEventMessageHandler.buildCEMessageAndSendToQueue(
+                body = defaultObjectMapper.writeValueAsString(ProxySearchBatchRequestedPayload(batchId, portfolioId, companyIds)),
+                type = MessageType.PROXY_SEARCH_BATCH_REQUESTED,
+                correlationId = correlationId,
+                exchange = ExchangeName.USER_SERVICE_PROXY_SEARCH_EVENTS,
+                routingKey = RoutingKeyNames.PROXY_SEARCH_BATCH_REQUESTED,
             )
         }
     }

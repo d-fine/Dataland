@@ -1,0 +1,54 @@
+package org.dataland.datalanduserservice.service
+
+import org.dataland.datalandbackendutils.utils.ValidationUtils
+import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchCompletedPayload
+import org.dataland.datalandmessagequeueutils.model.ProxySearchBatchItemStatus
+import org.dataland.datalanduserservice.entity.ProxyCompanyReplacementEmbeddable
+import org.dataland.datalanduserservice.model.PortfolioProxySuggestion
+import org.dataland.datalanduserservice.model.ProxySuggestionsResponse
+import org.dataland.datalanduserservice.repository.PortfolioRepository
+import org.springframework.stereotype.Service
+
+/**
+ * Turns the result of a proxy search batch into the suggestions for the portfolio owner. Only the pairs of a proxied
+ * and a proxy company the owner has not decided on yet are suggested:
+ * - A pair that is already stored in the portfolio is not suggested again, whatever its decision is (accepted,
+ *   rejected or active without a recorded decision).
+ * - If a different proxy company is stored for the same proxied company (e.g. the owner rejected or accepted another
+ *   one before), the new proxy company is suggested, so that the owner can decide again.
+ * - Companies without a proxy (SELF, NO_PROXY) and companies for which the search failed (FAILED) have no suggestion.
+ */
+@Service
+class ProxySuggestionFilter(
+    private val portfolioRepository: PortfolioRepository,
+) {
+    /**
+     * Creates the response for the given result of a proxy search batch.
+     * @param result the combined result of the batch
+     * @return the suggestions the portfolio owner has not decided on yet
+     */
+    fun filter(result: ProxySearchBatchCompletedPayload): ProxySuggestionsResponse {
+        val proxyResults = result.results.filter { it.status == ProxySearchBatchItemStatus.PROXY && it.proxyCompanyId != null }
+        val storedByProxiedCompany = loadStoredReplacements(result.portfolioId, proxyResults.map { it.companyId })
+        val suggestions =
+            proxyResults.mapNotNull { item ->
+                val proxyCompanyId = checkNotNull(item.proxyCompanyId)
+                val isAlreadyStored = storedByProxiedCompany[item.companyId].orEmpty().any { it.proxyCompanyId == proxyCompanyId }
+                PortfolioProxySuggestion(item.companyId, proxyCompanyId).takeUnless { isAlreadyStored }
+            }
+        return ProxySuggestionsResponse(
+            portfolioId = result.portfolioId,
+            suggestions = suggestions,
+        )
+    }
+
+    private fun loadStoredReplacements(
+        portfolioId: String,
+        companyIds: List<String>,
+    ): Map<String, List<ProxyCompanyReplacementEmbeddable>> {
+        if (companyIds.isEmpty()) return emptyMap()
+        return portfolioRepository
+            .findProxyCompanyReplacements(ValidationUtils.convertToUUID(portfolioId), companyIds)
+            .groupBy { it.proxiedCompanyId }
+    }
+}

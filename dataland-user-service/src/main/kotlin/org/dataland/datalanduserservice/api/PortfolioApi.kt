@@ -14,6 +14,7 @@ import org.dataland.datalanduserservice.model.EnrichedPortfolio
 import org.dataland.datalanduserservice.model.PortfolioMonitoringPatch
 import org.dataland.datalanduserservice.model.PortfolioUpload
 import org.dataland.datalanduserservice.model.ProxyCompanyReplacementDecisionUpload
+import org.dataland.datalanduserservice.model.ProxySuggestionsResponse
 import org.dataland.datalanduserservice.model.SupportRequestData
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
@@ -374,4 +375,42 @@ interface PortfolioApi {
     fun postSupportRequest(
         @RequestBody(required = true) supportRequestData: SupportRequestData,
     ): ResponseEntity<Unit>
+
+    /**
+     * Requests proxy suggestions for all companies in the given portfolio.
+     */
+    @Operation(
+        summary = "Get proxy suggestions for all companies in a portfolio.",
+        description =
+            "Searches proxy companies for all companies in the portfolio and returns the suggestions not yet decided on.",
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Successfully determined the proxy suggestions."),
+            ApiResponse(responseCode = "403", description = "You do not have the right to access this portfolio."),
+            ApiResponse(responseCode = "404", description = "Portfolio with given portfolioId not found."),
+            ApiResponse(
+                responseCode = "503",
+                description =
+                    "The proxy search could not be started or did not finish in time. " +
+                        "The search continues in the background, so a repeated request is answered faster.",
+            ),
+        ],
+    )
+    @PostMapping(
+        value = ["/portfolios/{portfolioId}/proxy-suggestions"],
+        produces = ["application/json"],
+    )
+    @PreAuthorize(
+        "hasRole('ROLE_ADMIN') or (hasRole('ROLE_USER') and " +
+            "@PortfolioRightsUtilsComponent.isUserPortfolioOwner(#portfolioId))",
+    )
+    fun postProxySuggestions(
+        @Parameter(
+            description = UserServiceOpenApiDescriptionsAndExamples.PORTFOLIO_ID_DESCRIPTION,
+            example = UserServiceOpenApiDescriptionsAndExamples.PORTFOLIO_ID_EXAMPLE,
+            required = true,
+        )
+        @PathVariable("portfolioId") portfolioId: String,
+    ): ResponseEntity<ProxySuggestionsResponse>
 }

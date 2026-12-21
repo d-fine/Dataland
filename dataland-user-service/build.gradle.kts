@@ -178,6 +178,14 @@ tasks.getByName("ktlintMainSourceSetCheck") {
     dependsOn("generateClients")
 }
 
+tasks.getByName("runKtlintFormatOverMainSourceSet") {
+    dependsOn("generateClients")
+}
+
+tasks.getByName("ktlintMainSourceSetFormat") {
+    dependsOn("generateClients")
+}
+
 tasks.test {
     useJUnitPlatform()
 

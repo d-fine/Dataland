@@ -109,6 +109,16 @@
       "SSLMode": "prefer",
       "MaintenanceDB": "postgres",
       "PassFile": "../../pgpass"
+    },
+    "12": {
+      "Name": "CompanyServiceDb",
+      "Group": "CompanyServiceDb",
+      "Port": 5432,
+      "Username": "company_service",
+      "Host": "company-service-db",
+      "SSLMode": "prefer",
+      "MaintenanceDB": "postgres",
+      "PassFile": "../../pgpass"
     }
   }
 }
