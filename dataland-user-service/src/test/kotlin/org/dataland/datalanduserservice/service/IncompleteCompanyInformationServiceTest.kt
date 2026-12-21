@@ -39,6 +39,7 @@ class IncompleteCompanyInformationServiceTest {
         id: String,
         fiscalYearEnd: String?,
         sector: String?,
+        reportingPeriodShift: Int? = 0,
     ) {
         whenever(companyDataControllerApi.getCompanyById(id)).thenReturn(
             StoredCompany(
@@ -51,6 +52,7 @@ class IncompleteCompanyInformationServiceTest {
                         countryCode = "DE",
                         fiscalYearEnd = fiscalYearEnd,
                         sector = sector,
+                        reportingPeriodShift = reportingPeriodShift,
                     ),
                 dataRegisteredByDataland = emptyList(),
             ),

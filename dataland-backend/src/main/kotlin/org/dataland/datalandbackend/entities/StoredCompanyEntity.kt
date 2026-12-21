@@ -15,6 +15,7 @@ import org.dataland.datalandbackend.model.StoredCompany
 import org.dataland.datalandbackend.model.companies.CompanyInformation
 import org.dataland.datalandbackend.model.companies.CompanyInformationPatch
 import org.dataland.datalandbackend.model.enums.company.IdentifierType
+import org.dataland.datalandbackendutils.utils.FiscalYearEndUtils
 
 /**
  * The entity storing data regarding a company stored in dataland
@@ -178,7 +179,7 @@ data class StoredCompanyEntity(
         updateIfNotNull(patch.companyLegalForm) { storedCompanyEntity.companyLegalForm = it }
         updateIfNotNull(patch.headquarters) { storedCompanyEntity.headquarters = it }
         updateIfNotNull(patch.headquartersPostalCode) { storedCompanyEntity.headquartersPostalCode = it }
-        updateIfNotNull(patch.fiscalYearEnd) { storedCompanyEntity.fiscalYearEnd = it }
+        updateIfNotNull(patch.fiscalYearEnd) { storedCompanyEntity.fiscalYearEnd = FiscalYearEndUtils.normalize(it) }
         updateIfNotNull(patch.reportingPeriodShift) { storedCompanyEntity.reportingPeriodShift = it }
         updateIfNotNull(patch.sector) { storedCompanyEntity.sector = it }
         updateIfNotNull(patch.sectorCodeWz) { storedCompanyEntity.sectorCodeWz = it }
@@ -225,7 +226,7 @@ data class StoredCompanyEntity(
         this.companyLegalForm = put.companyLegalForm
         this.headquarters = put.headquarters
         this.headquartersPostalCode = put.headquartersPostalCode
-        this.fiscalYearEnd = put.fiscalYearEnd
+        this.fiscalYearEnd = put.fiscalYearEnd?.let { FiscalYearEndUtils.normalize(it) }
         this.reportingPeriodShift = put.reportingPeriodShift
         this.sector = put.sector
         this.sectorCodeWz = put.sectorCodeWz

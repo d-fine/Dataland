@@ -96,7 +96,7 @@ class CompanyInformationIncompleteListenerTest {
             .getCompanyForEnrichment(companyId)
         doThrow(IllegalStateException("backend down"))
             .whenever(datalandCompanyService)
-            .patchFiscalYearEndAndSector(companyId, null, "Energy")
+            .patchEnrichedInformation(companyId, null, "Energy", null)
         doThrow(IllegalStateException("user service down"))
             .whenever(incompleteCompanyLogService)
             .registerIncompleteCompany(companyId, correlationId)

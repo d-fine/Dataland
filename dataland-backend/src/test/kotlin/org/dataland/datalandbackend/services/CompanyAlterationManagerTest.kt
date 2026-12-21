@@ -213,6 +213,22 @@ class CompanyAlterationManagerTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun `check that a 29-Feb fiscal year end is stored as 28-Feb on add, patch and put`() {
+        val addedCompany =
+            companyAlterationManager.addCompany(
+                newMinimalCompany.copy(identifiers = mapOf(IdentifierType.Lei to newLei), fiscalYearEnd = "29-Feb"),
+            )
+        assertEquals("28-Feb", addedCompany.fiscalYearEnd)
+
+        companyAlterationManager.patchCompany(existingCompany.companyId, CompanyInformationPatch(fiscalYearEnd = "29-Feb"))
+        assertEquals("28-Feb", companyQueryManager.getCompanyById(existingCompany.companyId).fiscalYearEnd)
+
+        val putCompany =
+            companyAlterationManager.putCompany(existingCompany.companyId, newMinimalCompany.copy(fiscalYearEnd = "29-Feb"))
+        assertEquals("28-Feb", putCompany.fiscalYearEnd)
+    }
+
+    @Test
     fun `check that adding a company twice leads to the expected error message`() {
         assertThrows<DuplicateIdentifierApiException> {
             companyAlterationManager.addCompany(originalCompany)

@@ -42,8 +42,15 @@ class CompanyInformationEnrichmentServiceTest {
     private fun givenCompany(
         fiscalYearEnd: String? = null,
         sector: String? = null,
+        reportingPeriodShift: Int? = null,
     ): EnrichmentCompany =
-        EnrichmentCompany(companyId, "Some Company", fiscalYearEnd = fiscalYearEnd, sector = sector).also {
+        EnrichmentCompany(
+            companyId,
+            "Some Company",
+            fiscalYearEnd = fiscalYearEnd,
+            sector = sector,
+            reportingPeriodShift = reportingPeriodShift,
+        ).also {
             doReturn(it).whenever(datalandCompanyService).getCompanyForEnrichment(companyId)
         }
 
@@ -52,35 +59,35 @@ class CompanyInformationEnrichmentServiceTest {
     }
 
     @Test
-    fun `both values valid patches both and does not log the company`() {
+    fun `all values valid patches all and does not log the company`() {
         givenCompany()
-        givenResult(EnrichmentResult("31-Dec", "Energy"))
+        givenResult(EnrichmentResult("31-Dec", "Energy", 0))
 
         service.process(companyId, correlationId)
 
-        verify(datalandCompanyService).patchFiscalYearEndAndSector(companyId, "31-Dec", "Energy")
+        verify(datalandCompanyService).patchEnrichedInformation(companyId, "31-Dec", "Energy", 0)
         verify(incompleteCompanyLogService, never()).registerIncompleteCompany(any(), any())
     }
 
     @Test
     fun `only the missing field is patched if the other one is already set`() {
-        givenCompany(fiscalYearEnd = "30-Jun")
-        givenResult(EnrichmentResult("31-Dec", "Energy"))
+        givenCompany(fiscalYearEnd = "30-Jun", reportingPeriodShift = -1)
+        givenResult(EnrichmentResult("31-Dec", "Energy", 0))
 
         service.process(companyId, correlationId)
 
-        verify(datalandCompanyService).patchFiscalYearEndAndSector(companyId, null, "Energy")
+        verify(datalandCompanyService).patchEnrichedInformation(companyId, null, "Energy", null)
         verify(incompleteCompanyLogService, never()).registerIncompleteCompany(any(), any())
     }
 
     @Test
     fun `a missing field determined while an already set field is not counts as completed`() {
-        givenCompany(fiscalYearEnd = "30-Jun")
+        givenCompany(fiscalYearEnd = "30-Jun", reportingPeriodShift = -1)
         givenResult(EnrichmentResult(null, "Energy"))
 
         service.process(companyId, correlationId)
 
-        verify(datalandCompanyService).patchFiscalYearEndAndSector(companyId, null, "Energy")
+        verify(datalandCompanyService).patchEnrichedInformation(companyId, null, "Energy", null)
         verify(incompleteCompanyLogService, never()).registerIncompleteCompany(any(), any())
     }
 
@@ -91,8 +98,30 @@ class CompanyInformationEnrichmentServiceTest {
 
         service.process(companyId, correlationId)
 
-        verify(datalandCompanyService).patchFiscalYearEndAndSector(companyId, null, "Energy")
+        verify(datalandCompanyService).patchEnrichedInformation(companyId, null, "Energy", null)
         verify(incompleteCompanyLogService).registerIncompleteCompany(companyId, correlationId)
+    }
+
+    @Test
+    fun `a missing reporting period shift that could not be determined logs the company`() {
+        givenCompany(fiscalYearEnd = "31-Dec", sector = "Energy")
+        givenResult(EnrichmentResult("31-Dec", "Energy"))
+
+        service.process(companyId, correlationId)
+
+        verify(datalandCompanyService).patchEnrichedInformation(companyId, null, null, null)
+        verify(incompleteCompanyLogService).registerIncompleteCompany(companyId, correlationId)
+    }
+
+    @Test
+    fun `a missing reporting period shift that was determined is patched and the company is not logged`() {
+        givenCompany(fiscalYearEnd = "31-Dec", sector = "Energy")
+        givenResult(EnrichmentResult("31-Dec", "Energy", 0))
+
+        service.process(companyId, correlationId)
+
+        verify(datalandCompanyService).patchEnrichedInformation(companyId, null, null, 0)
+        verify(incompleteCompanyLogService, never()).registerIncompleteCompany(any(), any())
     }
 
     @Test
@@ -102,7 +131,7 @@ class CompanyInformationEnrichmentServiceTest {
 
         service.process(companyId, correlationId)
 
-        verify(datalandCompanyService).patchFiscalYearEndAndSector(companyId, null, null)
+        verify(datalandCompanyService).patchEnrichedInformation(companyId, null, null, null)
         verify(incompleteCompanyLogService).registerIncompleteCompany(companyId, correlationId)
     }
 
@@ -113,18 +142,18 @@ class CompanyInformationEnrichmentServiceTest {
 
         service.process(companyId, correlationId)
 
-        verify(datalandCompanyService).patchFiscalYearEndAndSector(companyId, null, null)
+        verify(datalandCompanyService).patchEnrichedInformation(companyId, null, null, null)
         verify(incompleteCompanyLogService).registerIncompleteCompany(companyId, correlationId)
     }
 
     @Test
     fun `a complete company is skipped`() {
-        givenCompany("31-Dec", "Energy")
+        givenCompany("31-Dec", "Energy", 0)
 
         service.process(companyId, correlationId)
 
         verify(enrichmentProvider, never()).enrich(any())
-        verify(datalandCompanyService, never()).patchFiscalYearEndAndSector(any(), anyOrNull(), anyOrNull())
+        verify(datalandCompanyService, never()).patchEnrichedInformation(any(), anyOrNull(), anyOrNull(), anyOrNull())
         verify(incompleteCompanyLogService, never()).registerIncompleteCompany(any(), any())
     }
 
@@ -146,7 +175,7 @@ class CompanyInformationEnrichmentServiceTest {
         givenResult(EnrichmentResult(null, "Energy"))
         doThrow(IllegalStateException("backend down"))
             .whenever(datalandCompanyService)
-            .patchFiscalYearEndAndSector(companyId, null, "Energy")
+            .patchEnrichedInformation(companyId, null, "Energy", null)
 
         assertThrows<IllegalStateException> { service.process(companyId, correlationId) }
         verify(incompleteCompanyLogService).registerIncompleteCompany(companyId, correlationId)
@@ -169,7 +198,7 @@ class CompanyInformationEnrichmentServiceTest {
         givenResult(EnrichmentResult(null, "Energy"))
         doThrow(IllegalStateException("backend down"))
             .whenever(datalandCompanyService)
-            .patchFiscalYearEndAndSector(companyId, null, "Energy")
+            .patchEnrichedInformation(companyId, null, "Energy", null)
         doThrow(RuntimeException("user service down"))
             .whenever(incompleteCompanyLogService)
             .registerIncompleteCompany(companyId, correlationId)
@@ -195,7 +224,7 @@ class CompanyInformationEnrichmentServiceTest {
         givenResult(EnrichmentResult(null, "Energy"))
         doThrow(IllegalStateException("backend down"))
             .whenever(datalandCompanyService)
-            .patchFiscalYearEndAndSector(companyId, null, "Energy")
+            .patchEnrichedInformation(companyId, null, "Energy", null)
         val appender = attachLogAppender()
 
         assertThrows<IllegalStateException> { service.process(companyId, correlationId) }

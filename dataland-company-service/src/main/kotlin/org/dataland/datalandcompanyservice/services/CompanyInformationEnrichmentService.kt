@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 
 /**
- * Completes the missing fiscal year end and sector of a company. The outcome only considers the missing fields:
+ * Completes the missing fiscal year end, reporting period shift and sector of a company. The outcome only considers the missing fields:
  * - all missing fields determined: they are patched, the company is not logged for a human
  * - some missing fields determined: they are patched and the company is logged for a human
  * - no missing field determined: nothing is patched and the company is logged for a human
@@ -50,7 +50,7 @@ class CompanyInformationEnrichmentService(
                 registerForHumanBestEffort(companyId, correlationId)
                 throw exception
             }
-        if (!company.isFiscalYearEndMissing && !company.isSectorMissing) {
+        if (!company.isIncomplete) {
             logger.info("Company '$companyId' is already complete. Skipping. Correlation ID: '$correlationId'.")
             return
         }
@@ -64,26 +64,29 @@ class CompanyInformationEnrichmentService(
         val result = enrichmentProvider.enrich(company)
         val fiscalYearEnd = result.fiscalYearEnd?.takeIf { company.isFiscalYearEndMissing }
         val sector = result.sector?.takeIf { company.isSectorMissing }
+        val reportingPeriodShift = result.reportingPeriodShift?.takeIf { company.isReportingPeriodShiftMissing }
         val stillMissing =
             listOfNotNull(
                 "fiscalYearEnd".takeIf { company.isFiscalYearEndMissing && fiscalYearEnd == null },
+                "reportingPeriodShift".takeIf { company.isReportingPeriodShiftMissing && reportingPeriodShift == null },
                 "sector".takeIf { company.isSectorMissing && sector == null },
             )
         try {
-            datalandCompanyService.patchFiscalYearEndAndSector(company.companyId, fiscalYearEnd, sector)
+            datalandCompanyService.patchEnrichedInformation(company.companyId, fiscalYearEnd, sector, reportingPeriodShift)
         } catch (exception: Exception) {
             registerForHumanBestEffort(company.companyId, correlationId)
             throw exception
         }
         val context =
-            "company '${company.companyId}' (patched fiscalYearEnd=$fiscalYearEnd, sector=$sector, " +
+            "company '${company.companyId}' (patched fiscalYearEnd=$fiscalYearEnd, " +
+                "reportingPeriodShift=$reportingPeriodShift, sector=$sector, " +
                 "still missing=$stillMissing, sources=${result.sourceUrls}). Correlation ID: '$correlationId'."
         when {
             stillMissing.isEmpty() -> {
                 logger.info("Enrichment completed for $context")
             }
 
-            fiscalYearEnd != null || sector != null -> {
+            fiscalYearEnd != null || sector != null || reportingPeriodShift != null -> {
                 incompleteCompanyLogService.registerIncompleteCompany(company.companyId, correlationId)
                 logger.warn("Enrichment partially completed, logged for a human: $context")
             }
