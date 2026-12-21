@@ -61,7 +61,7 @@ class DatalandCompanyService(
      * parent LEIs. The IDs are requested in chunks of at most [MAX_COMPANY_IDS_PER_BULK_REQUEST], each chunk being a
      * single backend request.
      * @param companyIds the Dataland company IDs; duplicates and IDs that are no UUIDs are ignored
-     * @return the found companies by company ID, in the order of the given IDs; unknown companies are not contained
+     * @return the found companies by company ID, unknown companies are not contained
      */
     fun getCompanies(companyIds: Collection<String>): Map<String, ProxySearchCompany> =
         companyIds
