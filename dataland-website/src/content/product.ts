@@ -100,7 +100,7 @@ export const PRODUCT_PAGE_CONTENT = {
     intro: 'A straightforward membership model with transparent pricing and shared sourcing costs.',
     annualMembership: {
       title: 'Annual membership',
-      price: '5,000 EUR',
+      price: '16,000 EUR',
       intro: 'For this fee, everything already available on the platform is free for all Members:',
     },
     sharedCost: {
@@ -291,7 +291,7 @@ export const MEMBERSHIP_INCLUDED_ITEMS: PricingFeatureItemData[] = [
 export const SHARED_COST_ITEMS: PricingFeatureItemData[] = [
   {
     title: 'Additional credits',
-    text: 'Members can use the credits received with their annual subscription and purchase additional credits for EUR 50 per credit.',
+    text: 'Members can use the credits received with their annual subscription and purchase additional credits for EUR 160 per credit.',
   },
   {
     title: 'Pay only for new data',
