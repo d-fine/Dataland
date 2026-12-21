@@ -1,6 +1,8 @@
 import { type useDialog } from 'primevue/usedialog';
 import ProxySuggestionsDialog from '@/components/resources/portfolio/proxy/ProxySuggestionsDialog.vue';
 
+const DIALOG_HEADER = 'Proxy Suggestions';
+
 /**
  * Opens the proxy suggestions dialog for a portfolio.
  * @param dialog the dialog service obtained via useDialog()
@@ -14,7 +16,7 @@ export function openProxySuggestionsDialog(
 ): void {
   dialog.open(ProxySuggestionsDialog, {
     props: {
-      header: 'Proxy Suggestions',
+      header: DIALOG_HEADER,
       modal: true,
       style: { width: '90vw', maxWidth: '1300px' },
     },
