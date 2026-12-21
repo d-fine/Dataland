@@ -106,7 +106,7 @@ class ProxySuggestionServiceTest {
     }
 
     @Test
-    fun `a failed batch leads to ServiceUnavailableApiException without waiting and releases the lock`() {
+    fun `a failed batch leads to ServiceUnavailableApiException without waiting and a repeated request starts a new batch`() {
         mockPortfolio()
         val (service, registry) = service(Duration.ofMinutes(10))
         doAnswer { invocation ->

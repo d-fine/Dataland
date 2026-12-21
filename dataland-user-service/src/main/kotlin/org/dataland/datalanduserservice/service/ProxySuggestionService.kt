@@ -1,6 +1,7 @@
 package org.dataland.datalanduserservice.service
 
 import org.dataland.datalandbackendutils.exceptions.ServiceUnavailableApiException
+import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchCompletedPayload
 import org.dataland.datalanduserservice.model.ProxySuggestionsResponse
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -29,7 +30,8 @@ class ProxySuggestionService(
      * Searches proxies for all companies of the portfolio and returns the suggestions the owner has not decided on yet.
      * @param portfolioId the ID of the portfolio
      * @param correlationId the correlation ID of the request
-     * @throws ServiceUnavailableApiException if the result did not arrive in time or the request could not be sent
+     * @throws ServiceUnavailableApiException if the result did not arrive in time, the request could not be sent,
+     * the request was interrupted or the company service reported that the batch failed as a whole
      */
     fun getProxySuggestions(
         portfolioId: String,
@@ -63,6 +65,7 @@ class ProxySuggestionService(
                 // a result arriving later is ignored; after a successful completion the batch is already removed
                 proxySearchBatchRegistry.remove(batch)
             }
+        failIfBatchFailed(result, correlationId)
         return proxySuggestionFilter.filter(result)
     }
 
