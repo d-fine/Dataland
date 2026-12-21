@@ -3,7 +3,7 @@ package org.dataland.datalanduserservice.service
 import org.dataland.datalandbackend.openApiClient.api.CompanyDataControllerApi
 import org.dataland.datalandbackend.openApiClient.infrastructure.ClientException
 import org.dataland.datalandbackend.openApiClient.infrastructure.ServerException
-import org.dataland.datalanduserservice.utils.isMissingFiscalYearEndOrSector
+import org.dataland.datalanduserservice.utils.isMissingFiscalYearEndSectorOrReportingPeriodShift
 import org.slf4j.LoggerFactory
 import org.springframework.amqp.AmqpException
 import org.springframework.beans.factory.annotation.Autowired
@@ -23,7 +23,7 @@ class IncompleteCompanyEventService
         private val logger = LoggerFactory.getLogger(javaClass)
 
         /**
-         * Publishes an event for every given company that lacks a fiscal year end or a sector.
+         * Publishes an event for every given company that lacks a fiscal year end, a sector or a reporting period shift.
          * Backend, network and message queue failures for one company are logged and do not affect the others or the
          * caller. Any other exception is a bug and is propagated.
          *
@@ -37,7 +37,7 @@ class IncompleteCompanyEventService
             companyIds.forEach { companyId ->
                 try {
                     val companyInformation = companyDataControllerApi.getCompanyById(companyId).companyInformation
-                    if (companyInformation.isMissingFiscalYearEndOrSector()) {
+                    if (companyInformation.isMissingFiscalYearEndSectorOrReportingPeriodShift()) {
                         messageQueuePublisherService.publishCompanyInformationIncomplete(companyId, correlationId)
                     }
                 } catch (exception: ClientException) {
