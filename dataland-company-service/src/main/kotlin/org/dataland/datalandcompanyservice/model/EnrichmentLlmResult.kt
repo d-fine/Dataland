@@ -7,11 +7,11 @@ package org.dataland.datalandcompanyservice.model
  * @param fiscalYearEnd the fiscal year end in the format dd-MMM
  * @param reportingPeriodShift the reporting period shift, 0 or -1
  * @param sector the GICS sector or "Public"
- * @param sourceUrls the web sources the values are based on
+ * @param sourceUrls the web sources the values are based on, single entries may be null in a malformed answer
  */
 data class EnrichmentLlmResult(
     val fiscalYearEnd: String? = null,
     val reportingPeriodShift: Int? = null,
     val sector: String? = null,
-    val sourceUrls: List<String> = emptyList(),
+    val sourceUrls: List<String?> = emptyList(),
 )

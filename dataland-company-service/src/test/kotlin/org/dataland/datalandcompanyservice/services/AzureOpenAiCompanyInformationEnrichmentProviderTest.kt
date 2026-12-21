@@ -163,15 +163,19 @@ class AzureOpenAiCompanyInformationEnrichmentProviderTest {
 
     @Test
     fun `a partly valid answer only returns the valid value`() {
-        responses.add(answer("""{"fiscalYearEnd":"unknown","sector":"Energy","sourceUrls":["https://a.com"]}"""))
+        responses.add(answer("""{"fiscalYearEnd":null,"reportingPeriodShift":null,"sector":"Energy","sourceUrls":["https://a.com"]}"""))
 
         assertEquals(EnrichmentResult(null, "Energy", null, listOf("https://a.com")), provider.enrich(COMPANY))
     }
 
     @Test
     fun `an incomplete response results in nothing being determined`() {
-        responses
-            .add(answer("""{"fiscalYearEnd":"31-Dec","sector":"Energy","sourceUrls":["https://a.com"]}""", status = "incomplete"))
+        responses.add(
+            answer(
+                """{"fiscalYearEnd":"31-Dec","reportingPeriodShift":0,"sector":"Energy","sourceUrls":["https://a.com"]}""",
+                status = "incomplete",
+            ),
+        )
 
         assertEquals(EnrichmentResult.NONE, provider.enrich(COMPANY))
     }
@@ -198,7 +202,7 @@ class AzureOpenAiCompanyInformationEnrichmentProviderTest {
 
     @Test
     fun `a partial answer is logged as partial`() {
-        responses.add(answer("""{"fiscalYearEnd":"unknown","sector":"Energy","sourceUrls":[]}"""))
+        responses.add(answer("""{"fiscalYearEnd":null,"reportingPeriodShift":null,"sector":"Energy","sourceUrls":[]}"""))
         provider.enrich(COMPANY)
 
         assertTrue(callLogLines().single().contains("outcome=PARTIAL"))
@@ -206,7 +210,7 @@ class AzureOpenAiCompanyInformationEnrichmentProviderTest {
 
     @Test
     fun `an answer without usable values is logged as no result`() {
-        responses.add(answer("""{"fiscalYearEnd":"unknown","sector":"unknown","sourceUrls":[]}"""))
+        responses.add(answer("""{"fiscalYearEnd":null,"reportingPeriodShift":null,"sector":null,"sourceUrls":[]}"""))
         provider.enrich(COMPANY)
 
         assertTrue(callLogLines().single().contains("outcome=NO_RESULT"))

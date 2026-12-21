@@ -8,7 +8,7 @@ import org.dataland.datalandbackendutils.exceptions.InvalidInputApiException
 import org.dataland.datalandbackendutils.exceptions.ResourceNotFoundApiException
 import org.dataland.datalanduserservice.entity.IncompleteCompanyInformationEntity
 import org.dataland.datalanduserservice.repository.IncompleteCompanyInformationRepository
-import org.dataland.datalanduserservice.utils.isMissingFiscalYearEndSectorOrReportingPeriodShift
+import org.dataland.datalanduserservice.utils.isIncomplete
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
@@ -109,7 +109,7 @@ class IncompleteCompanyInformationService
                     if (companyDataControllerApi
                             .getCompanyById(companyId)
                             .companyInformation
-                            .isMissingFiscalYearEndSectorOrReportingPeriodShift()
+                            .isIncomplete()
                     ) {
                         remainingCompanyIds.add(companyId)
                     } else {

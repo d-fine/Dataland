@@ -48,7 +48,7 @@ object EnrichmentResponseParser {
                     ?.lowercase()
                     ?.let { sectorsByLowercaseName[it] },
             reportingPeriodShift = answer.reportingPeriodShift?.takeIf { it in ALLOWED_REPORTING_PERIOD_SHIFTS },
-            sourceUrls = answer.sourceUrls.map { it.trim() }.filter { httpUrl.matches(it) },
+            sourceUrls = answer.sourceUrls.mapNotNull { it?.trim() }.filter { httpUrl.matches(it) },
         ).takeIf { it.hasValue() } ?: EnrichmentResult.NONE
     }
 

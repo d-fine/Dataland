@@ -22,11 +22,11 @@ object FiscalYearEndUtils {
         }
 
     /**
-     * Maps a 29-Feb fiscal year end (case-insensitive) to 28-Feb, all other values are returned unchanged.
+     * Maps a 29-Feb fiscal year end to 28-Feb, all other values are returned unchanged.
      * @param value the value to normalize
      * @return the normalized value
      */
-    fun normalize(value: String): String = if (value.equals(LEAP_DAY, ignoreCase = true)) LEAP_DAY_REPLACEMENT else value
+    fun normalize(value: String): String = if (value == LEAP_DAY) LEAP_DAY_REPLACEMENT else value
 
     /**
      * Checks whether the value is a valid fiscal year end. 29-Feb is considered valid since it is normalized to 28-Feb.

@@ -2,6 +2,7 @@ package org.dataland.datalandcompanyservice.services
 
 import org.dataland.datalandcompanyservice.model.EnrichmentResult
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -75,5 +76,14 @@ class EnrichmentResponseParserTest {
     )
     fun `empty or malformed answers result in all values missing`(answer: String?) {
         assertEquals(EnrichmentResult.NONE, EnrichmentResponseParser.parse(answer))
+    }
+
+    @Test
+    fun `null entries in the source urls are ignored`() {
+        val result =
+            EnrichmentResponseParser.parse("""{"fiscalYearEnd":"31-Dec","sourceUrls":[null,"https://a.com"]}""")
+
+        assertEquals(listOf("https://a.com"), result.sourceUrls)
+        assertEquals("31-Dec", result.fiscalYearEnd)
     }
 }

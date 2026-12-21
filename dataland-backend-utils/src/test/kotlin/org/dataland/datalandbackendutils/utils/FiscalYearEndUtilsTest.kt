@@ -15,13 +15,18 @@ class FiscalYearEndUtilsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["30-Feb", "31-Jun", "31-Apr", "00-Jan", "32-Dec", "1-Jan", "31-dec", "31-DEC", "31.12", "December 31", ""])
+    @ValueSource(
+        strings = [
+            "30-Feb", "31-Jun", "31-Apr", "00-Jan", "32-Dec", "1-Jan", "29-feb", "29-FEB", "31-dec", "31-DEC",
+            "31.12", "December 31", "",
+        ],
+    )
     fun `invalid fiscal year ends are rejected`(value: String) {
         assertFalse(FiscalYearEndUtils.isValid(value))
     }
 
     @ParameterizedTest
-    @CsvSource("29-Feb,28-Feb", "29-feb,28-Feb", "29-FEB,28-Feb", "28-Feb,28-Feb", "31-Dec,31-Dec", "30-Feb,30-Feb")
+    @CsvSource("29-Feb,28-Feb", "29-feb,29-feb", "29-FEB,29-FEB", "28-Feb,28-Feb", "31-Dec,31-Dec", "30-Feb,30-Feb")
     fun `29-Feb is normalized to 28-Feb and other values are unchanged`(
         input: String,
         expected: String,
