@@ -83,9 +83,8 @@ class ProxySearchBatchListener(
             proxySearchBatchProcessor.process(request.batchId, request.companyIds)
         } catch (exception: Exception) {
             logger.error(
-                "Proxy search batch '${request.batchId}' failed. The message is moved to the dead letter queue. " +
-                    "Correlation ID: '$correlationId'.",
-                exception,
+                "Proxy search batch '${request.batchId}' failed: ${exception.message}. The message is moved to the " +
+                    "dead letter queue. Correlation ID: '$correlationId'.",
             )
             publishFailureQuietly(request, exception, correlationId)
             throw exception
@@ -101,9 +100,8 @@ class ProxySearchBatchListener(
             proxySearchBatchResultPublisher.publish(request.batchId, request.portfolioId, results, correlationId)
         } catch (exception: Exception) {
             logger.error(
-                "Publishing the result of proxy search batch '${request.batchId}' failed. The message is moved to " +
-                    "the dead letter queue. Correlation ID: '$correlationId'.",
-                exception,
+                "Publishing the result of proxy search batch '${request.batchId}' failed: ${exception.message}. " +
+                    "The message is moved to the dead letter queue. Correlation ID: '$correlationId'.",
             )
             throw exception
         }
