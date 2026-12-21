@@ -15,7 +15,7 @@ import kotlin.random.Random
 @Component
 class LlmCallLimiter(
     @Value("\${dataland.company-service.proxy-search-batch.max-concurrency}") maxConcurrency: Int,
-    @Value("\${dataland.company-service.proxy-search-batch.ramp-up}") private val rampUp: Duration,
+    @Value("\${dataland.company-service.proxy-search-batch.ramp-up}") val rampUp: Duration,
 ) {
     init {
         require(!rampUp.isNegative) { "The ramp-up must not be negative (is $rampUp)." }

@@ -1,22 +1,20 @@
 package org.dataland.datalanduserservice.service
 
 import org.dataland.datalandbackendutils.exceptions.ServiceUnavailableApiException
-import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchCompletedPayload
 import org.dataland.datalanduserservice.model.ProxySuggestionsResponse
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
-import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeoutException
-import java.util.concurrent.locks.ReentrantLock
 
 /**
  * Determines the proxy suggestions for the companies of a portfolio. The request for all companies of the portfolio
  * is sent to the company service via RabbitMQ and this service waits for the reply (at most the timeout of the
- * [ProxySearchBatchRegistry]). Every request creates its own batch. The requests are processed one after another in
- * the order of their arrival: a request only starts its batch once the previous request has finished or timed out,
- * so the time spent waiting for earlier requests does not count towards its timeout.
- * The company service reuses recent results and only searches for the other companies, so
- * a repeated request is fast even if an earlier request ran into the timeout.
+ * [ProxySearchBatchRegistry], counted from the creation of the batch). Every request publishes its own batch
+ * immediately. The company service processes the batches one after another in the order of their arrival, so the
+ * time a batch waits in the queue is part of the timeout, which must stay below the read timeout of the inbound proxy.
+ * A batch whose request timed out is still processed and its results are stored. The company service reuses recent
+ * results and only searches for the other companies, so a repeated request is fast even if an earlier request ran
+ * into the timeout.
  */
 @Service
 class ProxySuggestionService(
@@ -26,9 +24,6 @@ class ProxySuggestionService(
     private val proxySuggestionFilter: ProxySuggestionFilter,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
-
-    // fair, so that the requests are processed in the order of their arrival
-    private val sequentialProcessingLock = ReentrantLock(true)
 
     /**
      * Searches proxies for all companies of the portfolio and returns the suggestions the owner has not decided on yet.
@@ -40,28 +35,35 @@ class ProxySuggestionService(
         portfolioId: String,
         correlationId: String,
     ): ProxySuggestionsResponse {
-        val result = searchSequentially(portfolioId, correlationId) ?: return ProxySuggestionsResponse(portfolioId, emptyList())
+        val companyIds = portfolioService.getPortfolio(portfolioId, correlationId).identifiers.toList()
+        if (companyIds.isEmpty()) return ProxySuggestionsResponse(portfolioId, emptyList())
+        val batch = proxySearchBatchRegistry.register(portfolioId)
+        val result =
+            try {
+                publish(batch, companyIds, correlationId)
+                proxySearchBatchRegistry.await(batch)
+            } catch (exception: TimeoutException) {
+                logger.warn("Proxy search batch '${batch.batchId}' timed out. Correlation ID: '$correlationId'.", exception)
+                throw ServiceUnavailableApiException(
+                    summary = "The proxy search did not finish in time.",
+                    message =
+                        "The proxy search did not finish within ${proxySearchBatchRegistry.waitingTimeout}. It continues in " +
+                            "the background and its results are saved, so a repeated request is answered considerably " +
+                            "faster. CorrelationId: $correlationId",
+                    cause = exception,
+                )
+            } catch (exception: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw ServiceUnavailableApiException(
+                    summary = "The proxy search was interrupted.",
+                    message = "The proxy search was interrupted. Please try again later. CorrelationId: $correlationId",
+                    cause = exception,
+                )
+            } finally {
+                // a result arriving later is ignored; after a successful completion the batch is already removed
+                proxySearchBatchRegistry.remove(batch)
+            }
         return proxySuggestionFilter.filter(result)
-    }
-
-    private fun searchSequentially(
-        portfolioId: String,
-        correlationId: String,
-    ): ProxySearchBatchCompletedPayload? {
-        try {
-            sequentialProcessingLock.lockInterruptibly()
-        } catch (exception: InterruptedException) {
-            throw interrupted(exception, correlationId)
-        }
-        try {
-            val companyIds = portfolioService.getPortfolio(portfolioId, correlationId).identifiers.toList()
-            if (companyIds.isEmpty()) return null
-            val batch = proxySearchBatchRegistry.register(portfolioId)
-            publish(batch, companyIds, correlationId)
-            return awaitResult(batch, correlationId).also { failIfBatchFailed(it, correlationId) }
-        } finally {
-            sequentialProcessingLock.unlock()
-        }
     }
 
     private fun failIfBatchFailed(
@@ -89,7 +91,6 @@ class ProxySuggestionService(
                 batch.batchId, batch.portfolioId, companyIds, correlationId,
             )
         } catch (exception: Exception) {
-            proxySearchBatchRegistry.abandon(batch, exception)
             logger.error("Publishing proxy search batch '${batch.batchId}' failed. Correlation ID: '$correlationId'.", exception)
             throw ServiceUnavailableApiException(
                 summary = "The proxy search could not be started.",
@@ -97,44 +98,5 @@ class ProxySuggestionService(
                 cause = exception,
             )
         }
-    }
-
-    private fun awaitResult(
-        batch: ProxySearchBatchRegistry.PendingBatch,
-        correlationId: String,
-    ) = try {
-        proxySearchBatchRegistry.await(batch)
-    } catch (exception: TimeoutException) {
-        proxySearchBatchRegistry.remove(batch)
-        logger.warn("Proxy search batch '${batch.batchId}' timed out. Correlation ID: '$correlationId'.", exception)
-        throw ServiceUnavailableApiException(
-            summary = "The proxy search did not finish in time.",
-            message =
-                "The proxy search did not finish within ${proxySearchBatchRegistry.waitingTimeout}. It continues in the " +
-                    "background and its results are saved, so a repeated request is answered considerably faster. " +
-                    "CorrelationId: $correlationId",
-            cause = exception,
-        )
-    } catch (exception: ExecutionException) {
-        throw ServiceUnavailableApiException(
-            summary = "The proxy search could not be started.",
-            message = "The proxy search request could not be sent. Please try again later. CorrelationId: $correlationId",
-            cause = exception.cause ?: exception,
-        )
-    } catch (exception: InterruptedException) {
-        proxySearchBatchRegistry.remove(batch)
-        throw interrupted(exception, correlationId)
-    }
-
-    private fun interrupted(
-        exception: InterruptedException,
-        correlationId: String,
-    ): ServiceUnavailableApiException {
-        Thread.currentThread().interrupt()
-        return ServiceUnavailableApiException(
-            summary = "The proxy search was interrupted.",
-            message = "The proxy search was interrupted. Please try again later. CorrelationId: $correlationId",
-            cause = exception,
-        )
     }
 }

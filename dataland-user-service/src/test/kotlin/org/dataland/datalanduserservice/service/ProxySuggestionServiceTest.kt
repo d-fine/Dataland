@@ -122,7 +122,7 @@ class ProxySuggestionServiceTest {
     }
 
     @Test
-    fun `a failure to publish leads to ServiceUnavailableApiException and releases the lock`() {
+    fun `a failure to publish leads to ServiceUnavailableApiException and removes the batch`() {
         mockPortfolio()
         val (service, registry) = service()
         doThrow(IllegalStateException("broker down")).whenever(publisher).publishProxySearchBatchRequest(any(), any(), any(), any())
@@ -136,28 +136,50 @@ class ProxySuggestionServiceTest {
     }
 
     @Test
-    fun `requests for the same portfolio get their own batches and are processed one after another`() {
+    fun `concurrent requests for the same portfolio publish immediately and get their own results`() {
         mockPortfolio()
         val (service, registry) = service()
         whenever(filter.filter(any())).thenReturn(response)
         val executor = Executors.newFixedThreadPool(2)
         try {
             val first = executor.submit<ProxySuggestionsResponse> { service.getProxySuggestions(portfolioId, "corr-1") }
-            Thread.sleep(200)
             val second = executor.submit<ProxySuggestionsResponse> { service.getProxySuggestions(portfolioId, "corr-2") }
-            Thread.sleep(200)
+            Thread.sleep(300)
             val batchIds = argumentCaptor<String>()
-            verify(publisher, times(1)).publishProxySearchBatchRequest(batchIds.capture(), any(), any(), any())
+            verify(publisher, times(2)).publishProxySearchBatchRequest(batchIds.capture(), any(), any(), any())
+            assertNotEquals(batchIds.firstValue, batchIds.secondValue)
 
-            registry.complete(resultFor(batchIds.firstValue))
-            assertEquals(response, first.get(2, TimeUnit.SECONDS))
-            Thread.sleep(200)
-            val allBatchIds = argumentCaptor<String>()
-            verify(publisher, times(2)).publishProxySearchBatchRequest(allBatchIds.capture(), any(), any(), any())
-            assertNotEquals(allBatchIds.firstValue, allBatchIds.secondValue)
-
-            registry.complete(resultFor(allBatchIds.secondValue))
+            assertTrue(registry.complete(resultFor(batchIds.secondValue)))
             assertEquals(response, second.get(2, TimeUnit.SECONDS))
+            assertTrue(registry.complete(resultFor(batchIds.firstValue)))
+            assertEquals(response, first.get(2, TimeUnit.SECONDS))
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `an interrupted request leads to ServiceUnavailableApiException and removes the batch`() {
+        mockPortfolio()
+        val (service, registry) = service()
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val future =
+                executor.submit<Boolean> {
+                    try {
+                        service.getProxySuggestions(portfolioId, "corr")
+                        false
+                    } catch (exception: ServiceUnavailableApiException) {
+                        exception.message.contains("interrupted") && Thread.currentThread().isInterrupted
+                    }
+                }
+            Thread.sleep(200)
+            val batchId = argumentCaptor<String>()
+            verify(publisher).publishProxySearchBatchRequest(batchId.capture(), any(), any(), any())
+            executor.shutdownNow()
+
+            assertTrue(future.get(2, TimeUnit.SECONDS))
+            assertFalse(registry.complete(resultFor(batchId.firstValue)))
         } finally {
             executor.shutdownNow()
         }
