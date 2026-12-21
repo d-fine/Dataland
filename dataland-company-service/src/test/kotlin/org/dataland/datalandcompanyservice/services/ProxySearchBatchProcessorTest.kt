@@ -53,6 +53,7 @@ class ProxySearchBatchProcessorTest {
     private fun buildProcessor(
         resultStore: ProxySearchResultStore = store,
         maxBatchDuration: Duration = Duration.ofSeconds(30),
+        maxRetryRounds: Int = 0,
     ) = ProxySearchBatchProcessor(
         resultStore,
         decider,
@@ -63,6 +64,7 @@ class ProxySearchBatchProcessorTest {
         maxBatchDuration,
         Duration.ZERO,
         Duration.ZERO,
+        maxRetryRounds,
     )
 
     private fun newId() = UUID.randomUUID().toString()
@@ -124,6 +126,7 @@ class ProxySearchBatchProcessorTest {
         val stored = store.findByCompanyIds(listOf(reusedId, outdatedId, missingId))
         assertEquals(reused, stored[reusedId])
         assertEquals(StoredProxySearchOutcome.SELF, stored.getValue(outdatedId).outcome)
+        assertEquals("self", stored.getValue(outdatedId).reasoning)
         assertEquals(suggestion(missingId), stored.getValue(missingId).suggestion)
         assertEquals("Parent AG", stored.getValue(missingId).parentName)
     }
@@ -299,8 +302,52 @@ class ProxySearchBatchProcessorTest {
                 Duration.ofMinutes(4),
                 Duration.ofSeconds(15),
                 Duration.ofSeconds(240),
+                0,
             )
         }
+    }
+
+    @Test
+    fun `a failed search is retried once and the retry result replaces the failure`() {
+        val companyId = newId()
+        stubCompanies(companyId)
+        doThrow(IllegalStateException("token rate limit"))
+            .doReturn(found(companyId))
+            .whenever(mockProxyFinderService)
+            .research(company(companyId))
+
+        val result = buildProcessor(maxRetryRounds = 1).process(batchId, listOf(companyId)).single()
+
+        assertEquals(ProxySearchBatchItemStatus.PROXY, result.status)
+        assertNull(result.errorReason)
+        verify(mockProxyFinderService, times(2)).research(company(companyId))
+    }
+
+    @Test
+    fun `a search that keeps failing is retried exactly once and stays failed`() {
+        val companyId = newId()
+        stubCompanies(companyId)
+        doThrow(IllegalStateException("token rate limit")).whenever(mockProxyFinderService).research(company(companyId))
+
+        val result = buildProcessor(maxRetryRounds = 1).process(batchId, listOf(companyId)).single()
+
+        assertEquals(ProxySearchBatchItemStatus.FAILED, result.status)
+        verify(mockProxyFinderService, times(2)).research(company(companyId))
+    }
+
+    @Test
+    fun `successful companies are not searched again in the retry round`() {
+        val failingId = newId()
+        val successfulId = newId()
+        stubCompanies(failingId, successfulId)
+        doThrow(IllegalStateException("token rate limit")).whenever(mockProxyFinderService).research(company(failingId))
+        stubOutcome(successfulId, found(successfulId))
+
+        val results = buildProcessor(maxRetryRounds = 1).process(batchId, listOf(failingId, successfulId))
+
+        assertEquals(ProxySearchBatchItemStatus.FAILED, results[0].status)
+        assertEquals(ProxySearchBatchItemStatus.PROXY, results[1].status)
+        verify(mockProxyFinderService, times(1)).research(company(successfulId))
     }
 
     @Test

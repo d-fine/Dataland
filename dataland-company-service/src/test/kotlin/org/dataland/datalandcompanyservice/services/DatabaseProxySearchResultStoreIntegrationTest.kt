@@ -55,6 +55,7 @@ class DatabaseProxySearchResultStoreIntegrationTest
                     outcome = StoredProxySearchOutcome.PARENT_NOT_ON_DATALAND,
                     parentName = "Parent AG",
                     createdAt = createdAt,
+                    reasoning = "The parent is not on Dataland.",
                 )
             store.save(result)
             assertEquals(result, store.findByCompanyIds(listOf("company-2"))["company-2"])

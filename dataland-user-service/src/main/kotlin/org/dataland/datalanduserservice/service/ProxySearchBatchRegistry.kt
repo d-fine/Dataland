@@ -12,12 +12,12 @@ import java.util.concurrent.TimeUnit
 /**
  * Keeps track of the proxy search batches the user service is currently waiting for, so that the result message of
  * a batch can be handed to the request that is waiting for it. Every request gets its own batch with a new batch ID,
- * also if another batch of the same portfolio is still pending. Running the batches one after another is the
- * responsibility of the caller.
+ * also if another batch of the same portfolio is still pending.
  *
  * The registry lives in the memory of the instance. This is sufficient as long as the user service runs as a single
  * instance. With several instances, the result message would have to reach the instance that waits for it.
- * @param timeout the time after which a request stops waiting for its batch, counted from the creation of the batch
+ * @param timeout the time after which a request stops waiting for its batch, counted from the creation of the batch, so
+ * it includes the time the batch waits in the queue of the company service
  */
 @Component
 class ProxySearchBatchRegistry(
@@ -65,22 +65,8 @@ class ProxySearchBatchRegistry(
     }
 
     /**
-     * Removes the batch from the registry and fails the waiting request with the given reason. Used if the request of
-     * the batch could not be published.
-     * @param batch the batch to remove
-     * @param reason the reason the batch is abandoned
-     */
-    @Synchronized
-    fun abandon(
-        batch: PendingBatch,
-        reason: Throwable,
-    ) {
-        pendingByBatchId.remove(batch.batchId)
-        batch.result.completeExceptionally(reason)
-    }
-
-    /**
-     * Removes the batch from the registry, so that a result arriving later is ignored.
+     * Removes the batch from the registry, so that a result arriving later is ignored. Does nothing if the batch
+     * was already completed or removed.
      * @param batch the batch to remove
      */
     @Synchronized
@@ -93,7 +79,6 @@ class ProxySearchBatchRegistry(
      * @param batch the batch to wait for
      * @return the result message of the batch
      * @throws java.util.concurrent.TimeoutException if the result did not arrive in time
-     * @throws java.util.concurrent.ExecutionException if the batch was abandoned
      */
     fun await(batch: PendingBatch): ProxySearchBatchCompletedPayload {
         val remaining = Duration.between(Instant.now(), batch.createdAt.plus(timeout))

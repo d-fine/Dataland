@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.Duration
-import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -67,16 +66,6 @@ class ProxySearchBatchRegistryTest {
         val batch = shortRegistry.register("p1")
 
         assertThrows<TimeoutException> { shortRegistry.await(batch) }
-    }
-
-    @Test
-    fun `an abandoned batch fails the waiting request and is removed`() {
-        val batch = registry.register("p1")
-        registry.abandon(batch, IllegalStateException("broker down"))
-
-        val exception = assertThrows<ExecutionException> { registry.await(batch) }
-        assertTrue(exception.cause is IllegalStateException)
-        assertFalse(registry.complete(result(batch)))
     }
 
     @Test
