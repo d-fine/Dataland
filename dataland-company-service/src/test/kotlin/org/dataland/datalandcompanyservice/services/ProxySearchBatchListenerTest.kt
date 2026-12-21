@@ -6,6 +6,7 @@ import org.dataland.datalandmessagequeueutils.exceptions.MessageQueueRejectExcep
 import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchItemResult
 import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchRequestedPayload
 import org.dataland.datalandmessagequeueutils.model.ProxySearchBatchItemStatus
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
@@ -61,12 +62,25 @@ class ProxySearchBatchListenerTest {
     }
 
     @Test
-    fun `processing errors are rejected and nothing is published`() {
+    fun `processing errors are reported to the user service and the message is rejected`() {
         doThrow(IllegalStateException("store down")).whenever(processor).process("batch", ids)
 
         assertThrows<MessageQueueRejectException> {
             listener.processProxySearchBatchRequestedMessage(payload(), MessageType.PROXY_SEARCH_BATCH_REQUESTED, correlationId)
         }
         verify(publisher, never()).publish(any(), any(), any(), any())
+        verify(publisher).publishFailure("batch", "portfolio-1", "IllegalStateException: store down", correlationId)
+    }
+
+    @Test
+    fun `the original error is rejected even if the failure cannot be published`() {
+        doThrow(IllegalStateException("store down")).whenever(processor).process("batch", ids)
+        doThrow(IllegalStateException("broker down")).whenever(publisher).publishFailure(any(), any(), any(), any())
+
+        val exception =
+            assertThrows<MessageQueueRejectException> {
+                listener.processProxySearchBatchRequestedMessage(payload(), MessageType.PROXY_SEARCH_BATCH_REQUESTED, correlationId)
+            }
+        assertEquals("store down", exception.message)
     }
 }

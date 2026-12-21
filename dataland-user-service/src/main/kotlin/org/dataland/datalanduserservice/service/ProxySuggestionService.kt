@@ -58,10 +58,24 @@ class ProxySuggestionService(
             if (companyIds.isEmpty()) return null
             val batch = proxySearchBatchRegistry.register(portfolioId)
             publish(batch, companyIds, correlationId)
-            return awaitResult(batch, correlationId)
+            return awaitResult(batch, correlationId).also { failIfBatchFailed(it, correlationId) }
         } finally {
             sequentialProcessingLock.unlock()
         }
+    }
+
+    private fun failIfBatchFailed(
+        result: ProxySearchBatchCompletedPayload,
+        correlationId: String,
+    ) {
+        val errorReason = result.errorReason ?: return
+        logger.error(
+            "Proxy search batch '${result.batchId}' failed as a whole: $errorReason. Correlation ID: '$correlationId'.",
+        )
+        throw ServiceUnavailableApiException(
+            summary = "The proxy search failed.",
+            message = "The proxy search could not be performed. Please try again later. CorrelationId: $correlationId",
+        )
     }
 
     @Suppress("TooGenericExceptionCaught") // any failure to send the request is reported as unavailability

@@ -44,4 +44,20 @@ class ProxySearchBatchResultPublisherTest {
         val payload = defaultObjectMapper.readValue(body.firstValue, ProxySearchBatchCompletedPayload::class.java)
         assertEquals(ProxySearchBatchCompletedPayload("batch-1", "portfolio-1", results), payload)
     }
+
+    @Test
+    fun `publishes a failure payload without results`() {
+        publisher.publishFailure("batch-1", "portfolio-1", "backend down", "corr-1")
+
+        val body = argumentCaptor<String>()
+        verify(handler).buildCEMessageAndSendToQueue(
+            body.capture(),
+            eq(MessageType.PROXY_SEARCH_BATCH_COMPLETED),
+            eq("corr-1"),
+            eq(ExchangeName.COMPANY_SERVICE_PROXY_SEARCH_EVENTS),
+            eq(RoutingKeyNames.PROXY_SEARCH_BATCH_COMPLETED),
+        )
+        val payload = defaultObjectMapper.readValue(body.firstValue, ProxySearchBatchCompletedPayload::class.java)
+        assertEquals(ProxySearchBatchCompletedPayload("batch-1", "portfolio-1", emptyList(), "backend down"), payload)
+    }
 }

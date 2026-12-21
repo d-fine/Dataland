@@ -7,6 +7,7 @@ import org.dataland.datalandmessagequeueutils.constants.MessageType
 import org.dataland.datalandmessagequeueutils.constants.QueueNames
 import org.dataland.datalandmessagequeueutils.constants.RoutingKeyNames
 import org.dataland.datalandmessagequeueutils.exceptions.MessageQueueRejectException
+import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchItemResult
 import org.dataland.datalandmessagequeueutils.messages.proxysearch.ProxySearchBatchRequestedPayload
 import org.dataland.datalandmessagequeueutils.utils.MessageQueueUtils
 import org.slf4j.LoggerFactory
@@ -57,7 +58,6 @@ class ProxySearchBatchListener(
             ),
         ],
     )
-    @Suppress("TooGenericExceptionCaught")
     fun processProxySearchBatchRequestedMessage(
         @Payload payload: String,
         @Header(MessageHeaderKey.TYPE) type: String,
@@ -71,17 +71,62 @@ class ProxySearchBatchListener(
                 "Correlation ID: '$correlationId'.",
         )
         MessageQueueUtils.rejectMessageOnException {
-            try {
-                val results = proxySearchBatchProcessor.process(request.batchId, request.companyIds)
-                proxySearchBatchResultPublisher.publish(request.batchId, request.portfolioId, results, correlationId)
-            } catch (exception: Exception) {
-                logger.error(
-                    "Proxy search batch '${request.batchId}' failed. The message is moved to the dead letter queue. " +
-                        "Correlation ID: '$correlationId'.",
-                    exception,
-                )
-                throw exception
-            }
+            val results = processOrReportFailure(request, correlationId)
+            publishResult(request, results, correlationId)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun processOrReportFailure(
+        request: ProxySearchBatchRequestedPayload,
+        correlationId: String,
+    ): List<ProxySearchBatchItemResult> =
+        try {
+            proxySearchBatchProcessor.process(request.batchId, request.companyIds)
+        } catch (exception: Exception) {
+            logger.error(
+                "Proxy search batch '${request.batchId}' failed. The message is moved to the dead letter queue. " +
+                    "Correlation ID: '$correlationId'.",
+                exception,
+            )
+            publishFailureQuietly(request, exception, correlationId)
+            throw exception
+        }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun publishResult(
+        request: ProxySearchBatchRequestedPayload,
+        results: List<ProxySearchBatchItemResult>,
+        correlationId: String,
+    ) {
+        try {
+            proxySearchBatchResultPublisher.publish(request.batchId, request.portfolioId, results, correlationId)
+        } catch (exception: Exception) {
+            logger.error(
+                "Publishing the result of proxy search batch '${request.batchId}' failed. The message is moved to " +
+                    "the dead letter queue. Correlation ID: '$correlationId'.",
+                exception,
+            )
+            throw exception
+        }
+    }
+
+    // the user service is informed on a best-effort basis so that it does not wait for the full timeout
+    @Suppress("TooGenericExceptionCaught")
+    private fun publishFailureQuietly(
+        request: ProxySearchBatchRequestedPayload,
+        cause: Exception,
+        correlationId: String,
+    ) {
+        try {
+            proxySearchBatchResultPublisher.publishFailure(
+                request.batchId, request.portfolioId, ProxySearchBatchProcessor.describeFailure(cause), correlationId,
+            )
+        } catch (exception: Exception) {
+            logger.error(
+                "Publishing the failure of proxy search batch '${request.batchId}' failed. Correlation ID: '$correlationId'.",
+                exception,
+            )
         }
     }
 }

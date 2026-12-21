@@ -106,6 +106,22 @@ class ProxySuggestionServiceTest {
     }
 
     @Test
+    fun `a failed batch leads to ServiceUnavailableApiException without waiting and releases the lock`() {
+        mockPortfolio()
+        val (service, registry) = service(Duration.ofMinutes(10))
+        doAnswer { invocation ->
+            registry.complete(ProxySearchBatchCompletedPayload(invocation.getArgument(0), portfolioId, emptyList(), "backend down"))
+        }.whenever(publisher).publishProxySearchBatchRequest(any(), any(), any(), any())
+
+        val exception = assertThrows<ServiceUnavailableApiException> { service.getProxySuggestions(portfolioId, "corr-1") }
+        assertFalse(exception.message.contains("backend down"))
+        assertThrows<ServiceUnavailableApiException> { service.getProxySuggestions(portfolioId, "corr-2") }
+
+        verify(publisher, times(2)).publishProxySearchBatchRequest(any(), any(), any(), any())
+        verify(filter, never()).filter(any())
+    }
+
+    @Test
     fun `a failure to publish leads to ServiceUnavailableApiException and releases the lock`() {
         mockPortfolio()
         val (service, registry) = service()
