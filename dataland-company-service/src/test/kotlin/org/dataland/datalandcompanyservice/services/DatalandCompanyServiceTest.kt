@@ -299,6 +299,7 @@ class DatalandCompanyServiceTest {
         assertEquals(mapOf("Lei" to listOf("SOMELEI")), company.identifiers)
         assertTrue(company.isFiscalYearEndMissing)
         assertTrue(company.isSectorMissing)
+        assertTrue(company.isReportingPeriodShiftMissing)
     }
 
     @Test
@@ -311,6 +312,7 @@ class DatalandCompanyServiceTest {
                 "DE",
                 fiscalYearEnd = "31-Dec",
                 sector = "Energy",
+                reportingPeriodShift = 0,
             ),
         ).whenever(mockCompanyDataControllerApi).getCompanyInfo(companyId)
 
@@ -318,6 +320,8 @@ class DatalandCompanyServiceTest {
 
         assertEquals("31-Dec", company.fiscalYearEnd)
         assertEquals("Energy", company.sector)
+        assertEquals(0, company.reportingPeriodShift)
+        assertFalse(company.isReportingPeriodShiftMissing)
         assertFalse(company.isFiscalYearEndMissing)
         assertFalse(company.isSectorMissing)
     }
@@ -331,22 +335,22 @@ class DatalandCompanyServiceTest {
 
     @Test
     fun `patching only sends the given fields`() {
-        datalandCompanyService.patchFiscalYearEndAndSector(companyId, "31-Mar", null)
+        datalandCompanyService.patchEnrichedInformation(companyId, "31-Mar", null, null)
 
         verify(mockCompanyDataControllerApi).patchCompanyById(companyId, CompanyInformationPatch(fiscalYearEnd = "31-Mar"))
     }
 
     @Test
-    fun `patching both fields sends both values`() {
-        datalandCompanyService.patchFiscalYearEndAndSector(companyId, "31-Mar", "Utilities")
+    fun `patching all fields sends all values`() {
+        datalandCompanyService.patchEnrichedInformation(companyId, "31-Mar", "Utilities", -1)
 
         verify(mockCompanyDataControllerApi)
-            .patchCompanyById(companyId, CompanyInformationPatch(fiscalYearEnd = "31-Mar", sector = "Utilities"))
+            .patchCompanyById(companyId, CompanyInformationPatch(fiscalYearEnd = "31-Mar", sector = "Utilities", reportingPeriodShift = -1))
     }
 
     @Test
     fun `patching without values does not call the backend`() {
-        datalandCompanyService.patchFiscalYearEndAndSector(companyId, null, null)
+        datalandCompanyService.patchEnrichedInformation(companyId, null, null, null)
 
         verify(mockCompanyDataControllerApi, never()).patchCompanyById(any(), any())
     }
@@ -355,6 +359,6 @@ class DatalandCompanyServiceTest {
     fun `errors while patching are propagated`() {
         doThrow(forbidden).whenever(mockCompanyDataControllerApi).patchCompanyById(any(), any())
 
-        assertThrows<ClientException> { datalandCompanyService.patchFiscalYearEndAndSector(companyId, null, "Energy") }
+        assertThrows<ClientException> { datalandCompanyService.patchEnrichedInformation(companyId, null, "Energy", null) }
     }
 }

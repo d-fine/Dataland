@@ -31,6 +31,7 @@ class IncompleteCompanyEventServiceTest {
         id: String,
         fiscalYearEnd: String?,
         sector: String?,
+        reportingPeriodShift: Int? = 0,
     ) {
         whenever(companyDataControllerApi.getCompanyById(id)).thenReturn(
             StoredCompany(
@@ -43,6 +44,7 @@ class IncompleteCompanyEventServiceTest {
                         countryCode = "DE",
                         fiscalYearEnd = fiscalYearEnd,
                         sector = sector,
+                        reportingPeriodShift = reportingPeriodShift,
                     ),
                 dataRegisteredByDataland = emptyList(),
             ),
@@ -66,6 +68,13 @@ class IncompleteCompanyEventServiceTest {
     @Test
     fun `company missing sector publishes event`() {
         stubCompany("c1", "31-Mar", null)
+        service.publishEventsForIncompleteCompanies(setOf("c1"), correlationId)
+        verify(messageQueuePublisherService).publishCompanyInformationIncomplete("c1", correlationId)
+    }
+
+    @Test
+    fun `company missing reporting period shift publishes event`() {
+        stubCompany("c1", "31-Mar", "Energy", null)
         service.publishEventsForIncompleteCompanies(setOf("c1"), correlationId)
         verify(messageQueuePublisherService).publishCompanyInformationIncomplete("c1", correlationId)
     }

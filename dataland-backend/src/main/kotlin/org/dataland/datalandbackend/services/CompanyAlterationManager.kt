@@ -13,6 +13,7 @@ import org.dataland.datalandbackend.repositories.IsinLeiRepository
 import org.dataland.datalandbackend.repositories.StoredCompanyRepository
 import org.dataland.datalandbackend.utils.IdUtils
 import org.dataland.datalandbackendutils.exceptions.InvalidInputApiException
+import org.dataland.datalandbackendutils.utils.FiscalYearEndUtils
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Service
@@ -117,7 +118,7 @@ class CompanyAlterationManager
                     companyLegalForm = companyInformation.companyLegalForm,
                     headquarters = companyInformation.headquarters,
                     headquartersPostalCode = companyInformation.headquartersPostalCode,
-                    fiscalYearEnd = companyInformation.fiscalYearEnd,
+                    fiscalYearEnd = companyInformation.fiscalYearEnd?.let { FiscalYearEndUtils.normalize(it) },
                     reportingPeriodShift = companyInformation.reportingPeriodShift,
                     sector = companyInformation.sector,
                     sectorCodeWz = companyInformation.sectorCodeWz,
