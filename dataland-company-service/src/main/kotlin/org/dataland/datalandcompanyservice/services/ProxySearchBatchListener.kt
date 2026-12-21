@@ -1,6 +1,5 @@
 package org.dataland.datalandcompanyservice.services
 
-import org.dataland.datalandcompanyservice.configurations.ProxySearchBatchListenerCondition
 import org.dataland.datalandmessagequeueutils.constants.ExchangeName
 import org.dataland.datalandmessagequeueutils.constants.MessageHeaderKey
 import org.dataland.datalandmessagequeueutils.constants.MessageType
@@ -16,19 +15,18 @@ import org.springframework.amqp.rabbit.annotation.Exchange
 import org.springframework.amqp.rabbit.annotation.Queue
 import org.springframework.amqp.rabbit.annotation.QueueBinding
 import org.springframework.amqp.rabbit.annotation.RabbitListener
-import org.springframework.context.annotation.Conditional
 import org.springframework.messaging.handler.annotation.Header
 import org.springframework.messaging.handler.annotation.Payload
 import org.springframework.stereotype.Service
 
 /**
  * Listens for proxy search batch requests of the user service, processes them and publishes the combined result.
- * Rejected messages are moved to the dead letter queue. Activated via [ProxySearchBatchListenerCondition]: by default
- * only for the "azure" provider. The listener prefetch is 1 (spring.rabbitmq.listener.simple.prefetch), because
- * delivered but waiting messages also count toward RabbitMQ's consumer timeout.
+ * Rejected messages are moved to the dead letter queue. The listener is always active, independent of the provider,
+ * because the user service waits for the result of every batch request it publishes. The listener prefetch is 1
+ * (spring.rabbitmq.listener.simple.prefetch), because delivered but waiting messages also count toward RabbitMQ's
+ * consumer timeout.
  */
 @Service
-@Conditional(ProxySearchBatchListenerCondition::class)
 class ProxySearchBatchListener(
     private val proxySearchBatchProcessor: ProxySearchBatchProcessor,
     private val proxySearchBatchResultPublisher: ProxySearchBatchResultPublisher,
@@ -120,7 +118,7 @@ class ProxySearchBatchListener(
     ) {
         try {
             proxySearchBatchResultPublisher.publishFailure(
-                request.batchId, request.portfolioId, ProxySearchBatchProcessor.describeFailure(cause), correlationId,
+                request.batchId, request.portfolioId, ProxySearchBatchRunner.describeFailure(cause), correlationId,
             )
         } catch (exception: Exception) {
             logger.error(
