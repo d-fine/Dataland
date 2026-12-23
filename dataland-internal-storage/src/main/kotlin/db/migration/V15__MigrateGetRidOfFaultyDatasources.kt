@@ -80,9 +80,9 @@ class V15__MigrateGetRidOfFaultyDatasources : BaseJavaMigration() {
         val keysToBeRemoved: ArrayList<String> = ArrayList()
 
         companyReportMap.keys().forEach {
-            val companyReport = companyReportMap.getOrJavaNull(it) as JSONObject?
+            val companyReport = companyReportMap.getOrJavaNull(it) as? JSONObject
             if (companyReport !== null) {
-                val fileReference = companyReport["fileReference"] as String
+                val fileReference = companyReport.getString("fileReference")
                 if (isFaultyFileReference(fileReference)) {
                     logger.info(
                         "Remove reference to document from CompanyReport Map." +
@@ -107,7 +107,7 @@ class V15__MigrateGetRidOfFaultyDatasources : BaseJavaMigration() {
         dataSource: JSONObject,
         obj: JSONObject,
     ) {
-        val fileReference = dataSource["fileReference"] as String
+        val fileReference = dataSource.getString("fileReference")
         if (isFaultyFileReference(fileReference)) {
             logger.info("Replace reference to document with null. Broken file reference: $fileReference")
             obj.put(dataSourceKey, null as Any?)
@@ -123,12 +123,12 @@ class V15__MigrateGetRidOfFaultyDatasources : BaseJavaMigration() {
     ) {
         val obj = dataset.getOrJavaNull(objectName)
         if (obj !== null && obj is JSONObject) {
-            val dataSource = obj.getOrJavaNull(dataSourceKey) as JSONObject?
+            val dataSource = obj.getOrJavaNull(dataSourceKey) as? JSONObject
             if (dataSource !== null) {
                 replaceFaultyFileReferenceDataSource(dataSource, obj)
             }
 
-            val companyReportList = obj.getOrJavaNull(referencedReportsKey) as JSONObject?
+            val companyReportList = obj.getOrJavaNull(referencedReportsKey) as? JSONObject
             if (companyReportList !== null) {
                 replaceFaultyFileReferenceReferencedReports(companyReportList, obj)
             }

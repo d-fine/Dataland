@@ -73,12 +73,12 @@ class PortfolioSharingService
             val originalPortfolio = portfolioService.getPortfolio(portfolioId.toString(), correlationId)
 
             val updatedPortfolioEntity =
-                originalPortfolio.toPortfolioEntity(
-                    portfolioId = portfolioId.toString(),
-                    creationTimestamp = originalPortfolio.creationTimestamp,
-                    lastUpdateTimestamp = portfolio.lastUpdateTimestamp,
-                    sharedUserIds = portfolio.sharedUserIds,
-                )
+                originalPortfolio
+                    .copy(
+                        portfolioId = portfolioId.toString(),
+                        lastUpdateTimestamp = portfolio.lastUpdateTimestamp,
+                        sharedUserIds = portfolio.sharedUserIds,
+                    ).toPortfolioEntity()
 
             return portfolioRepository.save(updatedPortfolioEntity).toBasePortfolio()
         }
@@ -103,12 +103,12 @@ class PortfolioSharingService
             val originalPortfolio = portfolioService.getPortfolio(portfolioId.toString(), correlationId)
 
             val updatedPortfolioEntity =
-                originalPortfolio.toPortfolioEntity(
-                    portfolioId = portfolioId.toString(),
-                    creationTimestamp = originalPortfolio.creationTimestamp,
-                    lastUpdateTimestamp = Instant.now().toEpochMilli(),
-                    sharedUserIds = originalPortfolio.sharedUserIds - userId,
-                )
+                originalPortfolio
+                    .copy(
+                        portfolioId = portfolioId.toString(),
+                        lastUpdateTimestamp = Instant.now().toEpochMilli(),
+                        sharedUserIds = originalPortfolio.sharedUserIds - userId,
+                    ).toPortfolioEntity()
 
             portfolioRepository.save(updatedPortfolioEntity)
         }

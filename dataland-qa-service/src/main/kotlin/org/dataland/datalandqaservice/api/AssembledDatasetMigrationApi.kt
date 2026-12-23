@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 @RequestMapping("/assembled-dataset-migration")
 @SecurityRequirement(name = "default-bearer-auth")
 @SecurityRequirement(name = "default-oauth")
-interface AssembledDatasetMigrationApi {
+fun interface AssembledDatasetMigrationApi {
     /**
      * A method to force upload a qa report as a stored qa report for testing.
      * This endpoint is dangerous as it is fully unchecked and should only be used for testing purposes.

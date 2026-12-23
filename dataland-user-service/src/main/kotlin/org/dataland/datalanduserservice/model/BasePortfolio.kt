@@ -157,27 +157,17 @@ data class BasePortfolio(
     )
 
     /**
-     * Creates portfolio entity object from BasePortfolio. If parameters are null, the given values remain.
+     * Creates portfolio entity object from BasePortfolio.
+     * To override values, call this function on a copy of the BasePortfolio with the desired values.
      */
-    @Suppress("LongParameterList")
-    fun toPortfolioEntity(
-        portfolioId: String? = null,
-        creationTimestamp: Long = this.creationTimestamp,
-        lastUpdateTimestamp: Long = this.lastUpdateTimestamp,
-        isMonitored: Boolean = this.isMonitored,
-        monitoredFrameworks: Set<String> = this.monitoredFrameworks,
-        notificationFrequency: NotificationFrequency = this.notificationFrequency,
-        timeWindowThreshold: TimeWindowThreshold? = this.timeWindowThreshold,
-        sharedUserIds: Set<String> = this.sharedUserIds,
-        proxyCompanyReplacements: List<ProxyCompanyReplacement>? = this.proxyCompanyReplacements,
-    ): PortfolioEntity =
+    fun toPortfolioEntity(): PortfolioEntity =
         PortfolioEntity(
-            portfolioId = portfolioId?.let { UUID.fromString(it) } ?: UUID.fromString(this.portfolioId),
-            portfolioName = this.portfolioName,
-            userId = this.userId,
+            portfolioId = UUID.fromString(portfolioId),
+            portfolioName = portfolioName,
+            userId = userId,
             creationTimestamp = creationTimestamp,
             lastUpdateTimestamp = lastUpdateTimestamp,
-            companyIds = this.identifiers.toMutableSet(),
+            companyIds = identifiers.toMutableSet(),
             isMonitored = isMonitored,
             monitoredFrameworks = monitoredFrameworks,
             notificationFrequency = notificationFrequency,

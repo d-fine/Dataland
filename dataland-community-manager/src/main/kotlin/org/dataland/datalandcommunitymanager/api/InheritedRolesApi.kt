@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 @RequestMapping("/inherited-roles")
 @SecurityRequirement(name = "default-bearer-auth")
 @SecurityRequirement(name = "default-oauth")
-interface InheritedRolesApi {
+fun interface InheritedRolesApi {
     /**
      * For the specified user, get a mapping from company IDs of companies of which the user has a CompanyRole
      * to the lists of associated InheritedRoles of the user.
