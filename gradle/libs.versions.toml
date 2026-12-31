@@ -154,7 +154,7 @@ testcontainers-junit-jupiter = { group = "org.testcontainers", name = "junit-jup
 testcontainers-postgresql = { group = "org.testcontainers", name = "postgresql", version.ref = "testcontainers" }
 
 # Awaitility
-awaitility = { group = "org.awaitility", name = "awaitility", version = "4.4.0" }
+awaitility = { group = "org.awaitility", name = "awaitility", version = "4.4.1" }
 
 # JSON
 json = { group = "org.json", name = "json", version = "20261213" }
